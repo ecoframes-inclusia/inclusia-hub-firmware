@@ -2,7 +2,8 @@
 version = 1
 
 [[annotations]]
-path = ["README.md", "CONTRIBUTING.md", "SECURITY.md", "TRADEMARKS.md", "ATTRIBUTION.md", "CODE_OF_CONDUCT.md", "docs/**"]
+path = ["README.md", "CONTRIBUTING.md", "SECURITY.md", "TRADEMARKS.md", "ATTRIBUTION.md", "CODE_OF_CONDUCT.md", "docs/**",
+        "images/**"]
 SPDX-FileCopyrightText = "2026 EcoFrames non-profit organisation and contributors"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
