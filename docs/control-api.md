@@ -37,13 +37,13 @@ its analog line out: [Stereo, the hub's id and the line out](#stereo-the-hubs-id
 | Laptop cable (first remote path, ADR-0006) | hubctl | the P4's USB-serial console: one request per line, one JSON line back ([Laptop cable](#laptop-cable)) |
 | LAN (the admin smartphone app, ADR-0013) | p4-web | HTTP on the P4's Ethernet ([HTTP](#http)): without a PIN when a build option is on ([Open to the LAN](#open-to-the-lan-adr-0013)), else with the PIN |
 | Operator web app | op-app | HTTP: served by the hub (p4-web) or by `hubctl serve` on the laptop |
-| PC mock | p4-ctl | `tools/api_sim/api_sim.py`: the same HTTP API with a simulated hub ([api_sim](#api_sim-and-the-contract-test)) |
+| PC mock | p4-ctl | `tools/api_sim/api_sim.py`: the same HTTP API with a simulated hub (api_sim) |
 
 **State (2026-10-01): v1 with additions.** The HTTP and console requests below are what p4-web and
 hubctl implement (both answer them on main); `api_sim` implements all of it. On the hub,
 the C side of the rules (states, guards, routes, the routing check, the profile library, the PIN, the
 hub confirmation, the journal) is `hub_ctl`: one call, `hub_ctl_do()`, per action ([C API](#c-api));
-the [implementation table](#implementation-state) says what else waits for which part.
+the implementation table says what else waits for which part.
 
 ## Conventions
 
@@ -58,7 +58,7 @@ the [implementation table](#implementation-state) says what else waits for which
 - Levels are dBFS (floats, one decimal); -120 is digital silence. Times are integers in `_ms`.
 - **The hub only writes JSON.** Its inputs are `key=value` fields (HTTP form bodies, console lines)
   and INI text (profiles); it never parses JSON.
-- Clients ignore fields they do not know (v1 grows by addition, see [Change rules](#change-rules)).
+- Clients ignore fields they do not know (v1 grows by addition, see Change rules).
 
 ## States
 
@@ -802,7 +802,7 @@ absent field and `null` alike. Else:
 
 Added 2026-10-02 (a request: the film's name on the audience's smartphones). The hub hands the
 film of the last report to the smartphone streams' announcements (p4-mcast's `net_mcast_set_title()`,
-[multicast.md "Film title"](multicast.md#film-title): every SDP carries `a=x-title`, the listener app
+multicast.md "Film title": every SDP carries `a=x-title`, the listener app
 shows it on its playing screen, its notification and the lock screen). Nothing in the HTTP API
 changes: the smartphones read the title from the announcements, never from this API.
 
@@ -877,7 +877,7 @@ applied one). So a hub without smartphone-only streams answers exactly as before
 | the answer of `reload_profile` / `profile_apply` (also `CONFIRM_REQUIRED`) | `phone_changes`: the smartphone-only streams (1..4) that change, after `restarts`; only when there are some | 2026-10-05 |
 
 Placing the two `phone_streams` arrays right after the `broadcasts` arrays they extend (rather than
-at the end of their objects) is decided here (2026-10-05, [Change rules](#change-rules)): clients find
+at the end of their objects) is decided here (2026-10-05, Change rules): clients find
 fields by name; `profile.presentation_ms` stays the last field of the profile object.
 
 ### `status.phone_streams`
