@@ -7,7 +7,7 @@
  * NimBLE scan / periodic-sync wrappers for fw-s31-monitor.
  *
  * Adapted from ESP-IDF examples/bluetooth/esp_ble_audio/bap/broadcast_sink/main/nimble/scan.c
- * (SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD, Apache-2.0).
+ * (copyright 2026 Espressif Systems (Shanghai) CO LTD, licence Apache-2.0).
  * NimBLE GAP events are forwarded to the LE Audio stack, which re-delivers them to our
  * esp_ble_audio_init_info_t.gap_cb in its own task.
  */

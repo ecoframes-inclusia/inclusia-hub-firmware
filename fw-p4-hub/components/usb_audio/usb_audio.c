@@ -5,8 +5,8 @@
  */
 /*
  * usb_audio — UAC2 speaker for fw-p4-hub.
- * Request handling adapted from usb_device_uac 1.3.1 (SPDX-FileCopyrightText: 2023-2026 Espressif
- * Systems (Shanghai) CO LTD, SPDX-License-Identifier: Apache-2.0); see usb_audio.h for the changes.
+ * Request handling adapted from usb_device_uac 1.3.1 (copyright 2023-2026 Espressif
+ * Systems (Shanghai) CO LTD, licence Apache-2.0); see usb_audio.h for the changes.
  */
 #include "usb_audio.h"
 

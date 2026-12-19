@@ -8,7 +8,7 @@
  * Auracast monitor: scan table, one-at-a-time PA/BIG sync, per-broadcast SDU counters.
  *
  * Flow is adapted from ESP-IDF examples/bluetooth/esp_ble_audio/bap/broadcast_sink/main/main.c
- * (SPDX-FileCopyrightText: 2021-2022 Nordic Semiconductor ASA, 2026 Espressif Systems; Apache-2.0),
+ * (copyright 2021-2022 Nordic Semiconductor ASA, 2026 Espressif Systems; licence Apache-2.0),
  * without the Broadcast Assistant (BASS) path: the monitor picks sources itself.
  *
  *   SCANNING --(candidate seen)--> PA_SYNCING --(PA synced, sink created)--> PA_SYNCED
