@@ -1,0 +1,58 @@
+# fw-p4-panel defaults: ESP32-P4 rev 3.x (the kits, chip v1.3: add -Variant rev_lt_v3). Every configuration change goes here.
+CONFIG_IDF_TARGET="esp32p4"
+CONFIG_ESP32P4_REV_MIN_300=y
+
+# ---- Flash / PSRAM / partitions ----
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_SPEED_200M=y
+# hub_ui's statics go to PSRAM (its linker.lf), as on the hub.
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
+
+# ---- Performance ----
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=5
+CONFIG_ESP_BROWNOUT_DET=y
+# The first status is parsed in app_main in the demo mode (nested readers, sscanf).
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+
+# ---- The screen: fw-p4-hub's panel7h + panel7h888 + panel7h60 + panel7hinclusia, the settings bench has seen working on
+# our Waveshare "7inch DSI LCD (H)" (docs/ui.md). Left out, with no audio on this board: the 10 s start delay, the
+# audio task's IRAM, the chunked cache write-back. HUB_UI_FILM_SCREEN_OFF stays off: we chose full brightness during
+# a film (2026-11-02), so the screen keeps the Display setting's level. Speed work comes after the first look (plan 8c). ----
+CONFIG_HUB_UI_PANEL_7INCH_H=y
+CONFIG_HUB_UI_LVGL_PSRAM=y
+CONFIG_HUB_UI_TASK_STACK_PSRAM=y
+# Smoother meters (2026-11-12; screen/meters-1112): LVGL refreshes every 20 ms (was 50; the touch is read as often)
+# and OVERVIEW's level bars are drawn every 20 ms, following the hub's 100 ms readings (up at once, down at most 20 dB/s).
+# HUB_UI_METER_MS comes with screen/meters-1112's hub_ui Kconfig: without it idf.ps1 stops ("did not apply"). Fallback:
+# these two lines back to CONFIG_LV_DEF_REFR_PERIOD=50 and no HUB_UI_METER_MS.
+CONFIG_LV_DEF_REFR_PERIOD=20
+CONFIG_HUB_UI_METER_MS=20
+# CONFIG_HUB_UI_DPI_DMA2D is not set
+# CONFIG_LCD_DSI_ISR_HANDLER_IN_IRAM is not set
+# Touch (bench 2026-11-01 18:40): the GT911 reports 720x1280 portrait; swapped onto the landscape panel, Y comes out mirrored.
+CONFIG_HUB_UI_TOUCH_MIRROR_Y=y
+CONFIG_LV_DRAW_SW_CIRCLE_CACHE_SIZE=16
+CONFIG_HUB_UI_LABEL_GROW_ONLY=y
+CONFIG_LV_USE_CLIB_STRING=y
+# esp_lvgl_port's deferred calls: FreeRTOS's timer service task on the UI's core, with a smaller stack.
+CONFIG_FREERTOS_TIMER_TASK_NO_AFFINITY=n
+CONFIG_FREERTOS_TIMER_TASK_AFFINITY_CPU1=y
+CONFIG_FREERTOS_TIMER_TASK_STACK_DEPTH=1536
+# RGB888, the only setting of the (H) seen working (probe P1, 2026-11-01 18:04), drawn straight into the frame buffer and
+# started at the panel's vsync; 60 MHz, 82 MB/s of PSRAM scan-out.
+CONFIG_HUB_UI_7H_RGB888=y
+CONFIG_HUB_UI_7H_DIRECT=y
+CONFIG_HUB_UI_7H_VSYNC=y
+CONFIG_HUB_UI_DPI_CLOCK_MHZ=60
+# The redesign's theme, all six pages built once (a theme this tree does not have yet falls back to hifi-blue, logged).
+CONFIG_HUB_UI_THEME="inclusia"
+CONFIG_LV_MEM_SIZE=262144
+CONFIG_LV_FONT_MONTSERRAT_20=y
+CONFIG_LV_FONT_MONTSERRAT_28=y
+CONFIG_LV_FONT_MONTSERRAT_40=y
+CONFIG_LV_BUILD_EXAMPLES=n

@@ -1,0 +1,5 @@
+# Bench A/B (a request of 2026-10-26, its recommendation): lwIP's buffers and sockets first in PSRAM,
+# so web and network load do not drain the DMA-capable internal heap the audio path needs (bench step 4 part A:
+# 27 KB -> 2.4 KB at 25 answers/s). p4-core owns sdkconfig.defaults and takes it there after a bench pass.
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+CONFIG_LWIP_TCP_OOSEQ_MAX_PBUFS=4

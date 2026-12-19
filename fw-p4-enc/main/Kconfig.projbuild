@@ -1,0 +1,152 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Encoder P4 (fw-p4-enc, docs/p4-enc.md)"
+
+    choice ENC_ROLE
+        prompt "What this image does"
+        default ENC_ROLE_ENCODER
+        help
+            The default image is the encoder over the SPI link (docs/p4-enc.md section 11). The wire test of the
+            link (section 8) and the Opus capacity bench are bench variants.
+        config ENC_ROLE_ENCODER
+            bool "The encoder: Opus frames of the hub's blocks over the SPI link (default image)"
+        config ENC_ROLE_WIRE
+            bool "Wire test, encoder end (SPI slave, B_READY): the encoder kit (variant wireslave)"
+        config ENC_ROLE_WIREMASTER
+            bool "Wire test, hub end (SPI master): the hub kit, instead of the hub firmware (variant wiremaster)"
+        config ENC_ROLE_CAP
+            bool "Opus capacity bench: N encoders on real sound, no SPI link (variant enccap)"
+    endchoice
+
+    menu "Opus capacity bench (enccap)"
+        depends on ENC_ROLE_CAP
+
+        config ENC_CAP_IMAGE
+            string "Image name in the result lines"
+            default "enccap"
+        config ENC_CAP_POINT_S
+            int "Seconds measured per sweep point"
+            range 5 600
+            default 60
+        config ENC_CAP_WARMUP_S
+            int "Seconds each point runs before it is measured"
+            range 0 30
+            default 2
+        config ENC_CAP_PRIORITY
+            int "Priority of the two encoder tasks (one per core)"
+            range 5 21
+            default 20
+        config ENC_CAP_STATES_INTERNAL
+            bool "Encoder states in internal RAM where they fit (the rest in PSRAM)"
+            default n
+        config ENC_CAP_INTERNAL_RESERVE_KB
+            int "Internal RAM kept free when states go there (KB)"
+            depends on ENC_CAP_STATES_INTERNAL
+            range 16 256
+            default 64
+    endmenu
+
+    menu "The encoder (default image)"
+        depends on ENC_ROLE_ENCODER
+
+        config ENC_STATES_RESERVE_KB
+            int "Internal RAM kept free when Opus states go there (KB; the rest go to PSRAM)"
+            range 16 256
+            default 64
+        config ENC_WORKER_PRIORITY
+            int "Priority of the two encoder workers (one per core)"
+            range 5 21
+            default 18
+        config ENC_LINK_PRIORITY
+            int "Priority of the link task (core 0; above the workers)"
+            range 6 24
+            default 22
+        config ENC_WORKER_STACK_KB
+            int "Stack of each encoder worker (KB, internal RAM)"
+            range 32 128
+            default 48
+            help
+                libopus (esp_audio_codec, prebuilt) keeps its scratch on the caller's stack. A 20 ms stereo CELT
+                encode overflowed 32 KB (bench 2026-10-31, quant_band_stereo); 64 KB booted and ran (2be6212c).
+                The boot line "ENC stack: worker 0 used at most U of S B" (K measurement + a probe at complexity 10)
+                and the ENC line's "stack free w0 .. w1 .." give the real high-water marks to size it from.
+                Bench 2026-11-01 (encoder 7a9af835): U = 37268 B in 3 of 3 boots (mono2 run: free w0 28268 w1 31816 of
+                65536 B), so 48 KB = U + 11.6 KB. Both lines warn ("LOW") below 8 KB left.
+        config ENC_STEREO_MAX
+            int "Stereo streams announced (stereo_max; -1 = from the boot measurement of K, 0 = no stereo)"
+            range -1 8
+            default -1
+            help
+                ADR-0036 S2, docs/p4-enc.md section 12: the stereo streams this encoder encodes in stereo in a block,
+                announced in every reply. -1: the most that keep the worse core within ENC_STEREO_CORE_UNITS_X10 with
+                16 streams (8 a core, half the stereo ones on each), at the K measured at boot, for hubs that read
+                only stereo_max; and (2026-10-31) the room rule: the reply's stereo_room_x10 = ENC_STEREO_CORE_UNITS_X10,
+                each frame encodes in stereo as many as fit its own streams (enc_link_stereo_fit: 8 of 8, 2 of 14).
+                0: no stereo states, every stream mono (as before S2). 1..8: fixed (e.g. from bench M1), no room rule.
+        config ENC_STEREO_COST_X10
+            int "K x 10 announced (stereo_cost_x10; 0 = measured at boot)"
+            range 0 40
+            default 0
+            help
+                One stereo encode in mono encodes x 10 (ADR-0036 M1). 0: the boot measurement on this chip (channel
+                0's mono and stereo states, 128k c1, a test sound); 10..40: fixed from the bench.
+        config ENC_STEREO_CORE_UNITS_X10
+            int "One core's room per 20 ms frame, in mono encodes x 10 at 128k c1 (for ENC_STEREO_MAX -1)"
+            range 80 160
+            default 90
+            help
+                The capacity bench of 2026-10-25 (encfast): 8 mono encodes a core at 128k c1 had a period p99 of
+                16.4 ms of 20; 9.0 mono encodes keeps the p99 near 18.5 ms. Also the reply's stereo_room_x10 with
+                ENC_STEREO_MAX -1 (2026-10-31, docs/p4-enc.md section 12 "Free right channels and the encoder's room").
+    endmenu
+
+    # Read by main/linker.lf, so it exists in every image (1 in the encoder image, 0 in the others: Opus in flash).
+    config ENC_CAP_OPUS_IRAM
+        int "Opus CELT encode code in IRAM: 0 flash, 1 complexity 0-2 code, 2 + prefilter/pitch, 3 + tables"
+        range 0 3
+        default 1 if ENC_ROLE_ENCODER
+        default 0
+
+    comment "Link pins: the bench (docs/p4-enc.md section 1); the same GPIO numbers on both kits"
+    config ENC_LINK_SCLK_GPIO
+        int "SCLK (header pin 22)"
+        default 2
+    config ENC_LINK_MOSI_GPIO
+        int "MOSI, hub -> encoder (header pin 20)"
+        default 3
+    config ENC_LINK_MISO_GPIO
+        int "MISO, encoder -> hub (header pin 17)"
+        default 4
+    config ENC_LINK_CS_GPIO
+        int "CS, active low, driven by the hub (header pin 25; 2.2 k pull-up J9)"
+        default 32
+    config ENC_LINK_READY_GPIO
+        int "B_READY, active low, driven by the encoder (header pin 30; 2.2 k pull-up J9)"
+        default 33
+
+    config ENC_WIRE_CHANNELS
+        int "Wire test master: channels per block (sets L)"
+        depends on ENC_ROLE_WIREMASTER
+        range 1 16
+        default 8
+    config ENC_WIRE_CLOCK_MHZ
+        int "Wire test master: SCLK in MHz"
+        depends on ENC_ROLE_WIREMASTER
+        range 1 40
+        default 20
+    config ENC_WIRE_CLOCK_HZ
+        int "Wire test master: SCLK in Hz, overrides the MHz value when not 0 (26666666 = 480 MHz SPLL / 18)"
+        depends on ENC_ROLE_WIREMASTER
+        range 0 40000000
+        default 0
+    config ENC_WIRE_INPUT_DELAY_NS
+        int "Wire test master: MISO input delay in ns (the driver refuses a full-duplex clock it cannot sample)"
+        depends on ENC_ROLE_WIREMASTER
+        range 0 100
+        default 0
+    config ENC_WIRE_REPORT_S
+        int "Seconds between ENC_LINK_WIRE lines"
+        range 1 600
+        default 10
+
+endmenu

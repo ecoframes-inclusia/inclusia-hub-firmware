@@ -1,0 +1,10 @@
+# Show candidate (2026-10-28): a deeper DMA cushion on the hub's output buses (p4-audio/dma-cushion,
+# docs/runbooks/p4-audio-stall.md section 5). The final soak of the show line (main e7f24432, full show load) logged
+# about one 'audio task behind real time' second per 5-10 min: a run of slow 5 ms blocks outlasted the 3-block
+# (about 10 ms) cushion, so every output played about 10 ms of silence and a catch-up trim followed. 5 blocks give
+# the task 20 ms of slack. The Auracast path's latency grows by 10 ms and its delay line shrinks by the same, so it
+# stays at T; the speaker's ring cushion goes to 20 ms (local latency 59.5 ms, its delay shrinks to match); the
+# phones do not move. Use after s31tdm in -Variant. About 15 KB more PSRAM (TDM DMA), internal RAM unchanged
+# within 1 KB.
+CONFIG_AUDIO_HUB_DMA_BLOCKS=5
+CONFIG_MONITOR_OUT_CUSHION_MS=20

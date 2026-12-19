@@ -1,0 +1,5 @@
+# After panel7hfilmoff: LVGL stopped while dark in setup mode too (show mode always does since 2026-11-01 23:30: the
+# bench measured it equal to the screenless hub). The screen comes back when the USB stream has been closed for 5 s;
+# no tap wake in any mode.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h888,panel7h60,panel7hfilmoff,panel7hdarksus build
+CONFIG_HUB_UI_DARK_SUSPEND=y

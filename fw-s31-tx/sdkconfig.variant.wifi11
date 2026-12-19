@@ -1,0 +1,2 @@
+# Bench: keep the BIS out of Wi-Fi channel 11 (the kit's and tablet's 2.4 GHz network, 2462 MHz).
+CONFIG_AURACAST_TX_AVOID_WIFI_CHANNEL=11

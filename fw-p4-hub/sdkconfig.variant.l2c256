@@ -1,0 +1,4 @@
+# Test (2026-10-12, motherboard question 1): L2 cache 256 KB instead of 128 KB; the extra 128 KB comes out of
+# the internal L2 memory (heap, DMA-capable RAM). Measurement only, not for shows.
+# CONFIG_CACHE_L2_CACHE_128KB is not set
+CONFIG_CACHE_L2_CACHE_256KB=y

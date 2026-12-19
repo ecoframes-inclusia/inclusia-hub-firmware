@@ -1,0 +1,12 @@
+# 8-channel USB sound card (ADR-0009): four stereo pairs in the 7.1 layout; the Kconfig defaults then
+# give it the product name "Inclusia Hub 8ch" and its own PID 0x8202 (docs/research/p4-usb-8ch.md).
+# Usage: tools\idf.ps1 fw-p4-hub -Variant usb8 build        (P4 before v3.0: -Variant rev_lt_v3,usb8)
+# The 4-channel card stays the default until the H4 tests pass (docs/runbooks/p4-usb-h4.md).
+CONFIG_HUB_USB_CHANNELS=8
+# The same High-Speed card as usbauto's on USB-A port 1, so the same safety net as usbauto since bench
+# round 4 (2026-10-03, runbook section 15): concealment of the laptop's empty 1 ms slots and p4-audio's
+# 16 ms cushion with trim and +900 Hz boost (P 460 at T 500). usb8,usbbare = without them.
+CONFIG_HUB_USB_GAP_FILL=y
+CONFIG_HUB_USB_TARGET_MS=16
+CONFIG_AUDIO_HUB_USB_CUSHION=y
+CONFIG_AUDIO_HUB_USB_FB_BOOST_HZ=900

@@ -1,0 +1,13 @@
+# ESP-IDF build output and generated configuration (dependencies.lock IS committed)
+build/
+build-*/
+sdkconfig
+sdkconfig.old
+managed_components/
+tests/host/build*/
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

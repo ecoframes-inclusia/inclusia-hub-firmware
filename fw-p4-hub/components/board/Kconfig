@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Board: Waveshare ESP32-P4-Module-DEV-KIT pins"
+    comment "All GPIO numbers of fw-p4-hub live here. See docs/hardware/waveshare-p4.md and docs/hardware/wiring.md."
+
+    # ---- Link to S31 #1 (board A: INT + EL) ----
+    config BOARD_BUS0_BCLK_GPIO
+        int "S31 #1 I2S BCLK (header pin 14)"
+        default 20
+    config BOARD_BUS0_WS_GPIO
+        int "S31 #1 I2S WS (header pin 12)"
+        default 21
+    config BOARD_BUS0_DOUT_GPIO
+        int "S31 #1 I2S DATA (header pin 11)"
+        default 22
+    config BOARD_LINK0_UART_PORT
+        int "S31 #1 control UART port"
+        default 1
+    config BOARD_LINK0_TX_GPIO
+        int "S31 #1 UART TX -> S31 RX (header pin 8)"
+        default 23
+    config BOARD_LINK0_RX_GPIO
+        int "S31 #1 UART RX <- S31 TX (header pin 15)"
+        default 5
+
+    # ---- Link to S31 #2 (board B: AD + KIDS) ----
+    config BOARD_BUS1_BCLK_GPIO
+        int "S31 #2 I2S BCLK (header pin 22)"
+        default 2
+    config BOARD_BUS1_WS_GPIO
+        int "S31 #2 I2S WS (header pin 20)"
+        default 3
+    config BOARD_BUS1_DOUT_GPIO
+        int "S31 #2 I2S DATA (header pin 17)"
+        default 4
+    config BOARD_LINK1_UART_PORT
+        int "S31 #2 control UART port"
+        default 2
+    config BOARD_LINK1_TX_GPIO
+        int "S31 #2 UART TX -> S31 RX (header pin 25; 2.2k pull-up on board)"
+        default 32
+    config BOARD_LINK1_RX_GPIO
+        int "S31 #2 UART RX <- S31 TX (header pin 30; 2.2k pull-up on board)"
+        default 33
+
+    # ---- On-board peripherals ----
+    config BOARD_C6_ENABLE_GPIO
+        int "ESP32-C6 co-processor enable (driven low: its 2.4 GHz Wi-Fi stays off, study p.21)"
+        default 54
+endmenu

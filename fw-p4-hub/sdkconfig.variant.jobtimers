@@ -1,0 +1,6 @@
+# Per-job timers inside the audio task's 5 ms block (p4-audio, the kit test of 2026-10-12;
+# docs/runbooks/p4-audio-jobs.md): one audio_hub "jobs" report every 10 s with, per job, the slowest run, the
+# 99th percentile bound, the average and the runs over 1, 2 and 4 ms; the window's slowest block and its parts;
+# what the 1 ms tick found on core 0. Measurement only: never in a show build. On top of image A's variants:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,mcastlaptop,noui,mcastshare,mcastbr128,mcastopusc1,jobtimers,rev_lt_v3 build
+CONFIG_AUDIO_HUB_JOB_TIMERS=y

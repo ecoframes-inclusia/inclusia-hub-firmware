@@ -1,0 +1,5 @@
+# BENCH ONLY, never in a show image: a red cross where LVGL takes the finger to be (the touch mapping of the (H) was
+# confirmed on 2026-11-01: X = raw y, Y = 719 - raw x). Add it after the panel variants when the touch
+# needs checking again; the per-press log line "touch: raw x,y -> x,y" is there without it.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h888,panel7hdebug build
+CONFIG_HUB_UI_TOUCH_DEBUG=y

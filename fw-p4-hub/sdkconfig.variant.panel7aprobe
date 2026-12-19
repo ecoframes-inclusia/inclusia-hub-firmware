@@ -1,0 +1,12 @@
+# BENCH ONLY, never a show image: on top of panel7a, no UI; the screen's start task cycles through DSI presets for the
+# 7-DSI-TOUCH-A and draws a test pattern (colour bars, white frame, red square at the panel's own top-left, black
+# arrow to its own top). "PROBE NOW Pn ..." names each preset in the log. A tap on the screen holds the preset (and
+# releases it); keys on the log console (UART0): a preset number and Enter, n next, a cycle, r re-apply, l list.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7a,panel7aprobe build
+CONFIG_HUB_UI_PANEL_PROBE=y
+CONFIG_HUB_UI_PROBE_SECONDS=20
+# No wait before the probe starts.
+CONFIG_HUB_UI_START_DELAY_MS=0
+# The keys reach the probe only without audio_hub's UART console (bench 17:35: its "hub ..." console took "17"):
+# put panel7aprobe AFTER s31tdm in the variant list (the last layer wins).
+CONFIG_AUDIO_HUB_S31TDM_CONSOLE=n

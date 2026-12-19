@@ -1,0 +1,2 @@
+# Encoder link: SCLK 40 MHz (the motherboard's clock, ADR-0032). After enctest.
+CONFIG_HUB_ENC_CLOCK_MHZ=40

@@ -1,0 +1,4 @@
+# Wire test, the SLAVE end (docs/p4-enc.md section 8): the encoder kit answers PATTERN replies (two transactions
+# queued ahead since 2026-10-25). Before 2026-10-25 this was the default image; the default is now the encoder.
+#   tools\idf.ps1 fw-p4-enc -Variant rev_lt_v3,wireslave build
+CONFIG_ENC_ROLE_WIRE=y

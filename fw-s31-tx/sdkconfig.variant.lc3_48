@@ -1,0 +1,2 @@
+# S31 bench: 48 kHz LC3 on air, 48_2_1 (48_2_2 with hr); needs tx_audio at 48 kHz.
+CONFIG_AURACAST_TX_PRESET_48_2=y

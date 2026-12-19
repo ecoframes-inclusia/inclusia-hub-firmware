@@ -1,0 +1,3 @@
+# Bench: advertising intervals off the 10 ms ISO grid (ext 45 ms, periodic 75 ms) so two sets do not keep colliding with a 71-78 % BIG.
+CONFIG_AURACAST_EXT_ADV_INTERVAL_MS=45
+CONFIG_AURACAST_PA_INTERVAL_MS=75

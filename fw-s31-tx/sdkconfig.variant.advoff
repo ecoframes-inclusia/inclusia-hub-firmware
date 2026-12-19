@@ -1,0 +1,2 @@
+# Bench: advertising set n uses interval + n x 5 ms (ext and periodic).
+CONFIG_AURACAST_TX_BENCH_ADV_OFFSET_MS=5

@@ -1,0 +1,5 @@
+# fw-p4-panel partitions (16 MB flash): one 4 MB app, as much as one slot of the hub's; nothing written while it runs.
+# Name,   Type, SubType, Offset,   Size
+nvs,      data, nvs,     0x9000,   0x6000
+phy_init, data, phy,     0xf000,   0x1000
+factory,  app,  factory, 0x10000,  0x400000

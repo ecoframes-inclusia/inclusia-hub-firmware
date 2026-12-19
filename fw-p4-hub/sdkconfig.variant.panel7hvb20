@@ -1,0 +1,7 @@
+# On top of panel7h,panel7h888,panel7h60 (after them): the (H) at the proven 60 MHz pixel clock and line timing, with a
+# longer vertical blanking (back + front porch 627 + 627 lines): 20 Hz, about 55 MB/s of PSRAM scan-out in RGB888
+# instead of 124. The (H) has no frame memory and only takes a video stream; whether it accepts the long blanking
+# (no flicker, no black screen) must be seen on the bench. LVGL draws at most 20 frames a second anyway.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h888,panel7h60,panel7hvb20 build
+CONFIG_HUB_UI_7H_VBP=627
+CONFIG_HUB_UI_7H_VFP=627

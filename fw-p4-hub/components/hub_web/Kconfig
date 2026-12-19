@@ -1,0 +1,136 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Hub: operator web API (hub_web)"
+    config HUB_WEB_ENABLE
+        bool "Operator web API and app on the LAN (the admin phone app, ADR-0013)"
+        default y if HUB_MULTICAST
+        select LWIP_SO_LINGER
+        help
+            Part p4-web: the HTTP side of docs/control-api.md on the
+            P4's Ethernet, and the operator app (www/) from the same origin. Every action goes
+            through hub_ctl; the server runs at low priority on core 1.
+            On in the show builds (ADR-0013, accepted 2026-09-29): the admins' phones open the
+            operator app from the hub on the same open Wi-Fi as the audience. It is on wherever
+            multicast is built in (the default build and every mcast variant), because until hub_net
+            owns Ethernet only multicast brings the P4's Ethernet up; without Ethernet the server
+            waits and costs nothing but its buffers.
+            Whether a change over the LAN needs a PIN is hub_ctl's (control-api.md "Authentication":
+            its no-PIN setting of ADR-0013, else CONFIG_HUB_CTL_PIN or control.ini; with no PIN
+            and no such setting the LAN can only read). Anyone on that Wi-Fi can then use the
+            control API; show mode's rules and the journal (with the phone's address) still apply.
+            Selects LWIP_SO_LINGER (2026-10-26): a connection dropped for a slow client is reset, so its
+            unread answer leaves lwIP's buffers (internal RAM the audio's DMA needs) at once. Since
+            2026-10-27 also one whose answer could not be sent whole, and one refused at accept.
+
+    config HUB_WEB_PORT
+        int "TCP port of the operator web API"
+        depends on HUB_WEB_ENABLE
+        range 1 65535
+        default 80
+
+    config HUB_WEB_RATE_PER_S
+        int "Requests per second the web API answers, all clients together (on average)"
+        depends on HUB_WEB_ENABLE
+        range 1 200
+        default 8
+        help
+            Beyond it (and HUB_WEB_RATE_BURST in one burst) the hub answers 503 BUSY with Retry-After.
+            Was 50 until 2026-10-26: the bench (step 4 part A) measured about 25 answers a second during
+            a 16-stream film taking core 1's httpd + tcpip to 38 %, core 0's idle from 39 to 17 % and the
+            DMA-capable heap down to 2.4 KB. A show needs about 2-6 a second: the Show Player about 1.4-1.8
+            (now playing once a second, the captions check every 5 s) with bursts to about 3 when the film
+            changes, the operator app and the admin phones about 0 on the event stream and 1 a second on
+            their Listeners or Log tab. 8 leaves that a margin and stays far below the bench's 25.
+
+    config HUB_WEB_RATE_BURST
+        int "Requests the web API answers in one burst, all clients together"
+        depends on HUB_WEB_ENABLE
+        range 1 400
+        default 12
+        help
+            The shared budget's size: a client that opens the operator app (the page, info, the event
+            stream, the profiles) or the Show Player at a film change sends a few requests at once.
+
+    config HUB_WEB_CLIENT_RATE_PER_S
+        int "Requests per second one client (by address) may take of it (on average); 0 = no limit per client"
+        depends on HUB_WEB_ENABLE
+        range 0 200
+        default 4
+        help
+            So one client cannot take the whole budget: a phone that polls the status as fast as it can
+            gets 503 BUSY beyond this, and the others keep their share. The Show Player sends at most
+            about 3 a second, the operator app polls at most 5 a second only without the event stream.
+
+    config HUB_WEB_CLIENT_BURST
+        int "Requests one client may send in one burst"
+        depends on HUB_WEB_ENABLE
+        range 1 400
+        default 8
+
+    config HUB_WEB_POST_RESERVE
+        int "Requests of the shared burst only changes (POST) may take"
+        depends on HUB_WEB_ENABLE
+        range 0 100
+        default 2
+        help
+            A read (GET) leaves this many in the shared budget, so an operator's change (STOP, a
+            confirm) still passes while readers have used the rest. Below HUB_WEB_RATE_BURST.
+            Since 2026-10-27 also in each client's own budget (at most HUB_WEB_CLIENT_BURST - 1): a
+            client's reads never refuse its own changes (bench part E: the Show Player's now-playing
+            reports got 503 BUSY next to 3 status reads a second from the same laptop).
+
+    config HUB_WEB_REFUSE_AT_ACCEPT
+        int "Requests within one Retry-After wait after which an address is reset at accept (0 = never)"
+        depends on HUB_WEB_ENABLE
+        range 0 100
+        default 4
+        help
+            Added 2026-10-27 (bench step 4 part C: every connection costs the audio, even one answered
+            503 or 501). A client over its own budget is answered 503 BUSY with Retry-After; one that
+            asks this many times before that wait ends does not wait, and its next connections are reset
+            as soon as they are accepted, before their request is read, until the wait ends. A client
+            that waits as told never meets this. 0 answers every request as before.
+
+    config HUB_WEB_FRAME_MS
+        int "Milliseconds an event frame may take to go out before the stream is dropped"
+        depends on HUB_WEB_ENABLE
+        range 1000 30000
+        default 5000
+        help
+            Added 2026-10-27; was 1000. The soak and the B confirmation run (2026-10-26) saw the hub drop
+            an open event stream after 18 min to 2 h 38 min: a status frame of about 13 KB waits for
+            ACKs through lwIP's 5.7 KB send buffer, and one lost segment holds it until lwIP's
+            retransmission (1.5 s at first, doubling), longer than 1 s. 5000 covers two retransmissions;
+            a reader slower than that still goes. The other stream's frames wait meanwhile, then go on.
+
+    config HUB_WEB_REQUEST_MS
+        int "Milliseconds a request may take to arrive and be answered"
+        depends on HUB_WEB_ENABLE
+        range 500 30000
+        default 2000
+        help
+            From its first byte to the last byte of the answer. A client that sends or reads a few bytes
+            a second is dropped then (the server has one task and waits for it meanwhile); on the LAN the
+            largest request (a profile, 25 KB) and answer (the listeners, about 90 KB) take well under it.
+
+    config HUB_WEB_IDLE_MS
+        int "Milliseconds a kept-alive connection may wait for its next request"
+        depends on HUB_WEB_ENABLE
+        range 1000 60000
+        default 3500
+        help
+            Then the hub closes it (event streams excepted; checked every 500 ms). The Show Player's
+            once-a-second reports and the operator app's Listeners and Log tabs (every 1 and 3 s) keep
+            their connection; a client that comes back every 5 s (the player's captions check) finds it
+            closed a second before and opens a new one, instead of racing the close.
+
+    config HUB_WEB_EVENT_PERIOD_MS
+        int "Milliseconds between two status events of the event stream"
+        depends on HUB_WEB_ENABLE
+        range 200 2000
+        default 200
+        help
+            control-api.md: every 200 ms and right after each change. Each event carries the whole status
+            (up to about 23 KB with 16 versions) to each stream: a bench knob to measure what the streams
+            cost; keep 200 unless control-api.md changes.
+endmenu

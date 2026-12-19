@@ -1,0 +1,4 @@
+# Wire test, the MASTER end (docs/p4-enc.md section 8): flash this on the HUB kit while the hub firmware's
+# enctest variant is not available; the encoder kit runs the default image (the slave).
+#   tools\idf.ps1 fw-p4-enc -Variant rev_lt_v3,wiremaster build
+CONFIG_ENC_ROLE_WIREMASTER=y

@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Auracast monitor (fw-s31-monitor)"
+
+    config AURACAST_MON_NAME_PREFIX
+        string "Only monitor broadcasts whose Broadcast_Name starts with"
+        default "Cinema"
+        help
+            Empty = every Auracast broadcast in range (useful to survey a venue).
+
+    config AURACAST_MON_PIN_NAME
+        string "Pin: stay on the broadcast with exactly this name (empty = rotate)"
+        default ""
+        help
+            With a name set, the monitor never rotates; it keeps closing counting
+            windows of AURACAST_MON_DWELL_S seconds on that one broadcast (full-hall test on
+            one version, or listening to one version on the local speaker).
+
+    config AURACAST_MON_DWELL_S
+        int "Seconds per broadcast before rotating to the next one"
+        range 5 3600
+        default 30
+
+    config AURACAST_MON_REPORT_PERIOD_S
+        int "Console table / MONITOR_REPORT period (s)"
+        range 1 600
+        default 10
+
+    config AURACAST_MON_LOCAL_AUDIO
+        bool "Play the first BIS of the monitored broadcast on the board speaker (ES8311)"
+        default y
+
+    config AURACAST_MON_VOLUME
+        int "Local speaker volume (0-100)"
+        depends on AURACAST_MON_LOCAL_AUDIO
+        range 0 100
+        default 60
+
+endmenu

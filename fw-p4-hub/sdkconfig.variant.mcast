@@ -1,0 +1,18 @@
+# Bench build for the multicast check at home (H6-home, docs/multicast.md; docs/phone-audio-plan.md):
+# the P4's Ethernet port goes to a home router's LAN port, phones listen on the router's Wi-Fi.
+#   tools\idf.ps1 fw-p4-hub -Variant mcast build              (P4 >= v3.0)
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,rev_lt_v3 build    (P4 < v3.0; the revision is known at H0)
+# Multicast runs without a microSD profile (the built-in default profile: four broadcasts, SAP and
+# double send on) and the address comes from the router's DHCP server. Not a show build: a venue
+# uses the static address and the profile's [multicast] section.
+CONFIG_HUB_MULTICAST=y
+CONFIG_HUB_MCAST_FORCE_ENABLE=y
+CONFIG_HUB_MCAST_USE_DHCP=y
+# IP101 address: 1 on the Waveshare kit's schematic (unverified, docs/hardware/waveshare-p4.md);
+# -1 scans all addresses, and the boot log shows the one found.
+CONFIG_HUB_ETH_PHY_ADDR=-1
+# hubctl on H2 ("USB1.1 Type-C", USB Serial/JTAG) for the routing-test beeps when the laptop's sound
+# card is not used (L1 finding 2026-09-28: without it hubctl got no answer on H2). The log stays on H1
+# (sdkconfig.d/hubctl.defaults). A build that takes H2 for the USB sound card (p4-usb's usbh2fs, usbauto) turns
+# it off again.
+CONFIG_HUB_CONSOLE_ENABLE=y

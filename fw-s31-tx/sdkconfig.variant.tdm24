@@ -1,0 +1,2 @@
+# With tdmbench: boot in the 4 x 24-bit TDM fallback (BCLK 4.608 MHz, APLL 73.728 MHz; research section 5); the console's tdm 32 / tdm 24 switch without a reflash.
+CONFIG_AURACAST_TX_BENCH_TDM_SLOT_BITS=24

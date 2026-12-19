@@ -1,0 +1,12 @@
+# A 16 ms USB input cushion (target 8 -> 16, 8 ms more out of T's budget: net_mcast's P and monitor_out
+# follow CONFIG_HUB_USB_TARGET_MS), the catch-up trim and the feedback boost (p4-audio, from
+# p4-audio/usb-cushion, docs/runbooks/p4-audio-usb-input.md section 8). Meant together with concealment:
+# without it a cushion only delays the first underrun in the laptop's bad mode.
+# PART OF usbauto AND usb8 since bench round 4 (2026-10-03, image C; runbook docs/runbooks/p4-usb-h4.md
+# section 15): with them this file changes nothing; it is kept so round 4's build commands still work
+# (C = ...,usbauto,usbconceal,usbcushion,... builds the same image as ...,usbauto,...) and to add the
+# cushion to another build. The CONFIG_AUDIO_HUB_* lines are p4-audio's symbols (the file is p4-usb's by
+# the usb* ownership row).
+CONFIG_HUB_USB_TARGET_MS=16
+CONFIG_AUDIO_HUB_USB_CUSHION=y
+CONFIG_AUDIO_HUB_USB_FB_BOOST_HZ=900

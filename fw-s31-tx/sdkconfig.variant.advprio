@@ -1,0 +1,3 @@
+# Bench: controller schedules extended and periodic advertising at HIGH priority (default LOW / MID).
+CONFIG_BT_LE_ADV_SCHED_PRIO_HIGH_LEVEL=y
+CONFIG_BT_LE_PERIODIC_ADV_SCHED_PRIO_HIGH_LEVEL=y

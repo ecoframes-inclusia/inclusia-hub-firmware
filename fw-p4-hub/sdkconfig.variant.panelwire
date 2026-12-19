@@ -1,0 +1,2 @@
+# ADR-0041 T2 final, bench only: the hub runs the panel wire test's follower side (hub_panel, priority 2) with its show set and the encoder link running; the third kit runs fw-p4-panelwire's t2panel image. Never in a show image.
+CONFIG_HUB_PANEL_WIRETEST=y

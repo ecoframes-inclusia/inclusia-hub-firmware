@@ -1,0 +1,150 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+# core16 (2026-10-10, Kconfig AUDIO_HUB_HOT_IRAM, docs/research/usb_device_uac.md section 7.9): the USB interrupt
+# and the 32-bit read in internal RAM instead of flash. Both cores share one L2 cache for flash and PSRAM; the phone
+# encoders on core 1 evict it, and then the interrupt (about 4000 packets and 8000 microframes a second on core 0)
+# waits for flash and runs late (research 7.8). Only what runs for every packet, microframe or block, per function:
+# internal RAM is the DMA-capable RAM the image is short of. Taken from the call graph of the 2c767345 ELF, from
+# dwc2_int_handler_wrap, __wrap_audiod_xfer_isr, audiod_sof_isr, usb_audio_available_s32 and usb_audio_read_s32;
+# the bus reset, enumeration, control requests and logging stay in flash. The CPU moves of the ring (usb_ring_fill,
+# usb_ring_take, tu_fifo_read_n) are in internal RAM only with variant usbringcpu (HUB_USB_RING_DMA=n, the show set:
+# [mapping:usb_audio_ringcpu] at the end); with the GDMA (HUB_USB_RING_DMA=y) they stay in flash. Names the compiler
+# inlined are ignored by ldgen. Off: everything in flash.
+
+[mapping:usb_audio_hot_tinyusb]
+archive: libespressif__tinyusb.a
+entries:
+    if AUDIO_HUB_HOT_IRAM = y:
+        dcd_dwc2: dwc2_int_handler_wrap (noflash)
+        dcd_dwc2: dcd_int_handler (noflash)
+        dcd_dwc2: handle_rxflvl_irq (noflash)
+        dcd_dwc2: handle_epout_slave (noflash)
+        dcd_dwc2: handle_epin_slave (noflash)
+        dcd_dwc2: handle_ep_irq (noflash)
+        dcd_dwc2: handle_incomplete_iso_in (noflash)
+        dcd_dwc2: edpt_schedule_packets (noflash)
+        dcd_dwc2: dcd_edpt_xfer (noflash)
+        dcd_dwc2: dcd_edpt_xfer_fifo (noflash)
+        dwc2_common: dfifo_read_packet (noflash)
+        dwc2_common: dfifo_write_packet (noflash)
+        usbd: dcd_event_handler (noflash)
+        usbd: usbd_edpt_xfer (noflash)
+        usbd: usbd_edpt_xfer_fifo (noflash)
+        usbd: usbd_spin_lock (noflash)
+        usbd: usbd_spin_unlock (noflash)
+        usbd: tud_speed_get (noflash)
+        usbd: tud_event_hook_cb (noflash)
+        audio_device: audiod_xfer_isr (noflash)
+        audio_device: audiod_rx_xfer_isr (noflash)
+        audio_device: audiod_fb_send (noflash)
+        audio_device: audiod_sof_isr (noflash)
+        audio_device: tud_audio_feedback_interval_isr (noflash)
+        audio_device: tud_audio_n_get_ep_out_ff (noflash)
+        audio_device: tud_audio_n_available (noflash)
+        tusb_fifo: tu_fifo_count (noflash)
+        tusb_fifo: tu_fifo_remaining (noflash)
+        tusb_fifo: tu_fifo_write_n (noflash)
+        tusb_fifo: tu_fifo_write_n_const_addr_full_words (noflash)
+        tusb_fifo: _tu_fifo_write_n (noflash)
+        tusb_fifo: _ff_push_n (noflash)
+        tusb_fifo: _ff_push_const_addr (noflash)
+        tusb_fifo: _ff_count (noflash)
+        tusb_fifo: _ff_remaining (noflash)
+        tusb_fifo: _ff_correct_read_index (noflash)
+        tusb_fifo: advance_index (noflash)
+        tusb_fifo: idx2ptr (noflash)
+        tusb_fifo: tu_fifo_get_read_info (noflash)
+        tusb_fifo: tu_fifo_advance_read_pointer (noflash)
+        usb_descriptors: ua_card (noflash)
+
+[mapping:usb_audio_hot]
+archive: libusb_audio.a
+entries:
+    if AUDIO_HUB_HOT_IRAM = y:
+        usb_audio: usb_isr (noflash)
+        usb_audio: tud_audio_rx_done_isr (noflash)
+        usb_audio: fifo_view (noflash)
+        usb_audio: __wrap_audiod_xfer_isr (noflash)
+        usb_audio: gap_fill (noflash)
+        usb_audio: hs_slotted (noflash)
+        usb_audio: out_ep_parity (noflash)
+        usb_audio: out_ep_set_parity (noflash)
+        usb_audio: out_ep_state (noflash)
+        usb_audio: wire_frames (noflash)
+        usb_audio: wire_read (noflash)
+        usb_audio: usb_audio_available_s32 (noflash)
+        usb_audio: usb_audio_read_s32 (noflash)
+        usb_audio: ring_fill (noflash)
+        usb_audio: ring_take (noflash)
+        usb_audio: ring_copies (noflash)
+        usb_audio: dma_done (noflash)
+        usb_rx_stats: usb_rx_stats_packet (noflash)
+        usb_rx_stats: usb_rx_stats_feedback (noflash)
+        usb_rx_stats: usb_iso_lock_packet (noflash)
+        usb_rx_stats: usb_iso_lock_tick (noflash)
+        usb_rx_stats: since (noflash)
+        usb_rx_stats: end_stall (noflash)
+        usb_rx_stats: usb_gap_tick (noflash)
+        usb_rx_stats: usb_gap_packet (noflash)
+        usb_rx_stats: gap_since (noflash)
+        usb_rx_stats: usb_ring_tail (noflash)
+        usb_rx_stats: usb_rx_fn_packet (noflash)
+        # every packet: its place in TinyUSB's FIFO. Opening and bridging a hole (usb_conceal_place, _bridge) runs
+        # only for a lost slot and stays in flash since round 2 (2.4 KB of internal RAM back, bench U1 10-27);
+        # the reader's patch (usb_conceal_job, _synth, _commit, usb_audio.c conceal_patch) too.
+        usb_conceal: usb_conceal_packet (noflash)
+        usb_conceal: drop_before (noflash)
+        usb_conceal: ring_add (noflash)
+        usb_conceal: ring_sub (noflash)
+        usb_ring: usb_ring_plan_fill (noflash)
+        usb_ring: usb_ring_plan_take (noflash)
+
+# The GDMA's end-of-copy interrupt shares core 0 and its level with the USB interrupt: the driver's part of it in
+# internal RAM too (gdma_start is there already with CONFIG_GDMA_CTRL_FUNC_IN_IRAM, the GDMA ISR by default). The
+# submit path (esp_async_memcpy, the link lists) runs a few times per block in the audio task and stays in flash.
+[mapping:usb_audio_hot_dma]
+archive: libesp_driver_dma.a
+entries:
+    if HUB_USB_RING_DMA = y:
+        async_memcpy_gdma: mcp_gdma_rx_eof_callback (noflash)
+        async_memcpy_gdma: try_start_pending_transaction (noflash)
+        async_memcpy_gdma: try_pop_trans_from_ready_queue (noflash)
+        gdma_link: gdma_link_get_head_addr (noflash)
+
+# usbringcpu (2026-11-12, docs/research/usb_device_uac.md section 7.12, docs/research/fwrefactor-plan.md item 3): the
+# show set has HUB_USB_RING_DMA=n, so the CPU moves the ring above and these run in the audio task every 5 ms block;
+# they were in flash (placement check of SHOW-HALL c514019e), where each waits for the L2 cache the phone encoders
+# on core 1 evict (the +35 us of one flash call in bench R3b, 11-05). Per block: the ring's fill and take, the
+# TinyUSB FIFO read behind the fill (tusb_src is the ring's source, called through a pointer, so a call-graph walk
+# does not see it), the feedback update and the stream check. The same code at another address: no change of
+# behaviour. The GDMA ring (HUB_USB_RING_DMA=y) and the builds without the 16-channel ring keep them in flash, as
+# before. Not placed: FreeRTOS's xQueueSemaphoreTake/xQueueGenericSend, which a call graph shows under tu_fifo_read_n
+# (the FIFO's read lock): TinyUSB's audio class never gives its OUT FIFO a mutex (audio_device.c calls no
+# tu_fifo_config_mutex, unlike cdc and midi), so _ff_lock() finds NULL and never calls them on this path.
+[mapping:usb_audio_ringcpu]
+archive: libusb_audio.a
+entries:
+    if AUDIO_HUB_HOT_IRAM = y && HUB_USB_CARD16_RING = y && HUB_USB_RING_DMA = n:
+        usb_ring: usb_ring_fill (noflash)
+        usb_ring: usb_ring_take (noflash)
+        usb_audio: tusb_src (noflash)
+        usb_audio: usb_audio_streaming (noflash)
+        usb_audio: usb_audio_set_feedback_hz (noflash)
+
+[mapping:usb_audio_ringcpu_tinyusb]
+archive: libespressif__tinyusb.a
+entries:
+    if AUDIO_HUB_HOT_IRAM = y && HUB_USB_CARD16_RING = y && HUB_USB_RING_DMA = n:
+        audio_device: tud_audio_n_read (noflash)
+        audio_device: tud_audio_n_fb_set (noflash)
+        tusb_fifo: tu_fifo_read_n (noflash)
+        tusb_fifo: _tu_fifo_peek_n (noflash)
+
+# usb_audio_set_feedback_hz rounds twice per block. The toolchain's libc.a (picolibc) is not in ldgen's list of
+# libraries, so a function entry (object: symbol) is dropped without a word; a whole-object entry works (as ESP-IDF's
+# libclang_rt.builtins.a:_divsf3), and picolibc's object holds llround alone.
+[mapping:usb_audio_ringcpu_libc]
+archive: libc.a
+entries:
+    if AUDIO_HUB_HOT_IRAM = y && HUB_USB_CARD16_RING = y && HUB_USB_RING_DMA = n && LIBC_PICOLIBC = y:
+        libm_machine_riscv_s_llround (noflash)

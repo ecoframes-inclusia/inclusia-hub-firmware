@@ -1,0 +1,5 @@
+# S31 BENCH IMAGE, never a show (s31-audio; docs/runbooks/s31-audio-tdm24-bench.md): TDM slave on the P4's bus A with a per-slot 24-bit check, a synthetic 24-bit source and the LC3/Opus load ladder from the UART console.
+CONFIG_AURACAST_TX_BENCH=y
+# The I2S driver's Clock division info line for the TDM slave (research integ-tdm-s31.md section 4).
+CONFIG_I2S_ENABLE_DEBUG_LOG=y
+CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y

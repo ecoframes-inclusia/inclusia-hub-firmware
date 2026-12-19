@@ -1,0 +1,8 @@
+## Display stack for the P4 touchscreen UI (docs/ui.md, docs/hardware/waveshare-p4.md §7)
+dependencies:
+  idf: ">=6.0"
+  espressif/esp_lvgl_port: "2.9.0"
+  lvgl/lvgl: "~9.6.0"
+  waveshare/esp_lcd_ili9881c: "2.0.0"       # kit -B, 7"
+  waveshare/esp_lcd_jd9365: "2.0.0"         # kit -C, 10.1"
+  espressif/esp_lcd_touch_gt911: "1.2.1"    # GT9271 panel touch (BSP uses this driver)

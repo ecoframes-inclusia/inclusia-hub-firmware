@@ -1,0 +1,17 @@
+# BENCH ONLY, never in the show line. On top of the (H) show set: the screen measures itself (docs/ui.md "Measuring the
+# screen"). With no audio and no USB stream, once the screen is lit, the driver waits 20 s, idles 10 s, jumps through
+# every page 10 times (jumps, not slides), holds the first page 60 s with synthetic meters moving at 10 Hz and prints
+# one table ('ui: perf ...'); about 3 minutes. Then the screen is the operator's: ten tab changes by hand ('ui: tap to
+# done'). The first image of the 2026-11-02 baseline (plan S0, refresh 50 ms); panel7hperf20 is the second.
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,mcastlaptop,panel7h,panel7h888,panel7h60,panel7hfilmoff,panel7hperf,mcastshare,mcastbr128,mcastopusc1,s31tdm,dmacushion,enccard,encbacklog,usbringcpu,lwippsram,mcastreports,mcastcaptions,rev_lt_v3 build
+CONFIG_HUB_UI_PERF_DRIVER=y
+CONFIG_HUB_UI_PERF_ROUNDS=10
+CONFIG_HUB_UI_PERF_LIVE_S=60
+# A hand test of jumps too: the driver always jumps, and the plan's tabs will (plan R2).
+CONFIG_HUB_UI_PAGE_JUMP=y
+# The CPU share of the LVGL task and of core 1 over each phase: FreeRTOS's run-time counters, as variant taskload (esp_timer
+# clock, 1 MHz; 64-bit counters).
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+CONFIG_FREERTOS_RUN_TIME_COUNTER_TYPE_U64=y
+CONFIG_FREERTOS_RUN_TIME_STATS_USING_ESP_TIMER=y

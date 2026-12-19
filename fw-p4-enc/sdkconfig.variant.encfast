@@ -1,0 +1,10 @@
+# Bench: the capacity bench's fast image (after enccap): 256 KB L2 cache (128 KB more, out of internal RAM), the Opus
+# CELT encode code in IRAM (level 1, like the hub's mcastopusiram; main/linker.lf) and the encoder states in
+# internal RAM where they fit (64 KB kept free; the rest in PSRAM). P4 B has no audio path, so the internal RAM
+# the hub lacked (kit tests 1 and 2, 2026-10-12) is free here.
+#   tools\idf.ps1 fw-p4-enc -Variant rev_lt_v3,enccap,encfast build
+CONFIG_ENC_CAP_IMAGE="encfast"
+# CONFIG_CACHE_L2_CACHE_128KB is not set
+CONFIG_CACHE_L2_CACHE_256KB=y
+CONFIG_ENC_CAP_OPUS_IRAM=1
+CONFIG_ENC_CAP_STATES_INTERNAL=y

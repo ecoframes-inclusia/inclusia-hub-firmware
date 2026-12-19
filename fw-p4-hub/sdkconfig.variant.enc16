@@ -1,0 +1,2 @@
+# Encoder link: 16 channels per block (L = 11572 bytes; 4.63 ms at 20 MHz, 2.31 ms at 40 MHz). After enctest.
+CONFIG_HUB_ENC_CHANNELS=16

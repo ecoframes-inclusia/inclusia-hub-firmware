@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+# HUB_UI_LVGL_PSRAM (Kconfig; on with the 7inch (H) panel, variant panel7h): the zero-initialised statics of
+# hub_ui and LVGL go to PSRAM instead of internal RAM. LVGL's 128 KB pool (LV_MEM_SIZE, lv_mem_core_builtin's
+# work_mem_int) is most of it. Internal RAM is the hub's DMA-capable RAM: the screen must not take it from
+# the show (new-boards test C). Needs CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY (sdkconfig.defaults).
+# No interrupt that reaches these runs with the cache off (LCD_DSI_ISR_IRAM_SAFE and DMA2D_ISR_IRAM_SAFE are
+# off). esp_lvgl_port's own small state is not moved.
+[scheme:hub_ui_extram_bss]
+entries:
+    bss -> extern_ram
+    common -> extern_ram
+
+[mapping:hub_ui_lvgl_psram]
+archive: liblvgl__lvgl.a
+entries:
+    if HUB_UI_LVGL_PSRAM = y:
+        * (hub_ui_extram_bss)
+    else:
+        * (default)
+
+[mapping:hub_ui_psram]
+archive: libhub_ui.a
+entries:
+    if HUB_UI_LVGL_PSRAM = y:
+        * (hub_ui_extram_bss)
+    else:
+        * (default)

@@ -1,0 +1,2 @@
+# Bench: no Program_Info in the Public Broadcast Announcement (any layout); the BASE keeps it.
+CONFIG_AURACAST_TX_BENCH_PBA_NO_PI=y

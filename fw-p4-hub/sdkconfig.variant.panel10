@@ -1,0 +1,2 @@
+# Waveshare kit -C: 10.1-DSI-TOUCH-A (800x1280, JD9365). Usage: tools\idf.ps1 fw-p4-hub -Variant panel10 build
+CONFIG_HUB_UI_PANEL_10INCH=y

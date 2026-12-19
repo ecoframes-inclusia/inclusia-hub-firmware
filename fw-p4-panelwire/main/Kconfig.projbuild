@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Panel wire test (ADR-0041, plan T1 and T2)"
+    choice PANELWIRE_ROLE
+        prompt "Which test, and which side"
+        default PANELWIRE_ROLE_LOOP
+        config PANELWIRE_ROLE_LOOP
+            bool "T1: one jumper on this board, TX to RX"
+        config PANELWIRE_ROLE_FOLLOWER
+            bool "T2: the hub's side (TX stays an input until it has heard the other board)"
+        config PANELWIRE_ROLE_LEADER
+            bool "T2: the panel's side (starts each speed)"
+    endchoice
+    config PANELWIRE_UART_PORT
+        int "UART (on the hub, link A has 1 and link B 2)"
+        default 3
+    config PANELWIRE_TX_GPIO
+        int "TX pin (label GPIO6 on the hub kit and for T1, GPIO20 on the third kit in T2)"
+        default 6
+    config PANELWIRE_RX_GPIO
+        int "RX pin (label GPIO36 on the hub kit and for T1, GPIO21 on the third kit in T2)"
+        default 36
+    config PANELWIRE_RX_PULLUP
+        bool "The chip's own pull-up on RX (for a pin with none on the board; GPIO36 has one on the module)"
+        default n
+    config PANELWIRE_SECONDS
+        int "Seconds per speed (the plan: T1 60, T2 600; in T2 the panel's side decides)"
+        range 1 65535
+        default 60
+    config PANELWIRE_GAP_MS
+        int "Pause between data frames, ms (0 = back to back)"
+        default 0
+endmenu

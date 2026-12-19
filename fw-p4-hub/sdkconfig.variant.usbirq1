@@ -1,0 +1,6 @@
+# Back to TinyUSB's USB interrupt level (2026-10-27 round 2, docs/research/usb_device_uac.md section 7.11): level 1,
+# behind every other level-1 interrupt on core 0 (the TDM I2S GDMA ones every 5 ms, the encoder link's SPI, the S31
+# UART, esp_timer). The default is 3 since round 2 (Kconfig HUB_USB_INTR_LEVEL).
+# Usage: add usbirq1 to the image's variants, e.g.
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,...,usbirq1,rev_lt_v3 build
+CONFIG_HUB_USB_INTR_LEVEL=1

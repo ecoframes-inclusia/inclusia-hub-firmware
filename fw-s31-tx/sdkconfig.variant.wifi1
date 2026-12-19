@@ -1,0 +1,2 @@
+# Bench: keep the BIS out of Wi-Fi channel 1 (control for wifi11: same load, not the kit's channel).
+CONFIG_AURACAST_TX_AVOID_WIFI_CHANNEL=1

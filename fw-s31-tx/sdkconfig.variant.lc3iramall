@@ -1,0 +1,2 @@
+# S31 bench (with tdmbench): all of the LC3 encoder's code (about 67 KB) in internal RAM (tx_audio linker.lf; research s31-audio-encmax.md).
+CONFIG_AURACAST_TX_BENCH_LC3_IRAM_ALL=y

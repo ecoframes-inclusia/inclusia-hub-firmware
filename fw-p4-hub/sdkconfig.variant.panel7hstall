@@ -1,0 +1,4 @@
+# BENCH ONLY, never in the show line, on top of panel7hperf or panel7hperf20: the driver's table also gets lines 'perf stall',
+# 'perf LVGL task priority', 'perf boost' and 'perf starved' (docs/ui.md "Measuring the screen"). Takes about 3.6 KB of
+# DMA-capable RAM, so read the screen's memory on an image without it.
+CONFIG_HUB_UI_PERF_STALL_PROBE=y

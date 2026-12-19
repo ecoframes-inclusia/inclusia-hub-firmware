@@ -1,0 +1,2 @@
+# Wire test master: SCLK 40 MHz (the motherboard's clock). After wiremaster.
+CONFIG_ENC_WIRE_CLOCK_MHZ=40

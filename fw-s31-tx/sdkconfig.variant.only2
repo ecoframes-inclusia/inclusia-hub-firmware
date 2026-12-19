@@ -1,0 +1,2 @@
+# Bench: only the board's second broadcast (Cinema EL) on air, on set 0 / BIG 0.
+CONFIG_AURACAST_TX_BENCH_ONLY_BIG=2

@@ -1,0 +1,4 @@
+# One audio packet per 1 ms on the High-Speed card: the DEFAULT since 2026-10-02 (Kconfig
+# HUB_USB_HS_PACKET_1MS, docs/research/usb_device_uac.md section 7.4.1), so this variant changes nothing
+# now; kept so the bench's build commands of 2026-10-02 still work. To turn it off: variant usb125us.
+CONFIG_HUB_USB_HS_PACKET_1MS=y

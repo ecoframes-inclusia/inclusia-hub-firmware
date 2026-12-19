@@ -1,0 +1,2 @@
+# S31 bench (with tdmin): at most 3 LC3 encoders (on-air slots fed); a 4th slot sends the silence frame.
+CONFIG_AURACAST_TX_TDM_ENCODERS=3

@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Hub: control API (hub_ctl)"
+    config HUB_CTL_LAN_OPEN
+        bool "Take changes over the LAN without a PIN (the admin phone app, ADR-0013)"
+        default n
+        help
+            docs/control-api.md "Open to the LAN" (ADR-0013, accepted 2026-09-29): the
+            admins' phone app controls the hub over the LAN with no PIN, on the same open Wi-Fi as
+            the audience. On (off by default): the LAN changes without a PIN
+            and reads every profile file; HUB_CTL_PIN and control.ini's pin are not used;
+            info.needs_pin is false and info.lan_open true. ANYONE ON THAT WI-FI CAN THEN CONTROL THE
+            HUB. What still holds: show mode's rules (leaving it from the LAN waits for a tap on the
+            hub), the confirmations on air, and the journal with the client's address.
+            Off: ADR-0006's PIN path (HUB_CTL_PIN below, else control.ini; no PIN = the LAN only
+            reads). A build option rather than a control.ini key, so a missing or failed microSD
+            card never changes who may control the hub.
+
+    config HUB_CTL_PIN
+        string "PIN for changes over the LAN (6 to 12 digits; empty = use control.ini)"
+        default ""
+        help
+            docs/control-api.md "Authentication" (ADR-0006): changes over the LAN need this PIN in the
+            X-Hub-Pin header. A PIN set here, at build, wins; left empty, the hub reads `pin` in
+            section [control] of /sdcard/control.ini (docs/storage.md). Without either the LAN can
+            read but not change. A value that is not 6 to 12 digits is ignored (with an error in the
+            log). Never commit a PIN: set it in the build folder's sdkconfig, not in an
+            sdkconfig.defaults or variant file. The touchscreen and the laptop cable need no PIN.
+            Not used while HUB_CTL_LAN_OPEN is on (ADR-0013).
+endmenu

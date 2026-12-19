@@ -1,0 +1,10 @@
+# Components whose host tests also run under ThreadSanitizer (tools/test_host.sh --tsan):
+# the lock-free and threaded ones. One host-tested component name per line (common/components/<name>
+# or a firmware component with a test/ folder, tests/host/CMakeLists.txt); '#' starts a comment.
+# Owners of such a component ask infra to add or remove a line.
+audio_ring
+router
+dsp_util
+link_proto
+drift
+hub_logtap

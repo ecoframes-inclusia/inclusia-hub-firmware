@@ -1,0 +1,3 @@
+# Bench: Max_Transport_Latency 20 ms (unframed 10 ms schedules only).
+CONFIG_AURACAST_TX_LATENCY_OVERRIDE=y
+CONFIG_AURACAST_TX_LATENCY_MS=20

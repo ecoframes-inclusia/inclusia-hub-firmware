@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Hub: microSD storage"
+    config HUB_STORAGE_MOUNT_POINT
+        string "Mount point"
+        default "/sdcard"
+    config HUB_STORAGE_SD_POWER_GPIO
+        int "Card power switch GPIO (P-MOSFET gate, low = on; -1 = none)"
+        default 45
+    config HUB_STORAGE_LDO_CHAN
+        int "On-chip LDO channel feeding the SD IO bank (LDO_VO4 on the Waveshare module)"
+        default 4
+    config HUB_STORAGE_SD_FREQ_KHZ
+        int "SD clock (kHz): 40000 = high speed, 20000 = default speed"
+        default 40000
+    config HUB_STORAGE_LOG_QUEUE_LEN
+        int "Queued log lines before new ones are dropped"
+        default 32
+        range 4 256
+    config HUB_STORAGE_TASK_PRIORITY
+        int "Log writer task priority (core 1)"
+        default 3
+    config HUB_STORAGE_JOURNAL_QUEUE_LEN
+        int "Queued journal lines before new ones are dropped"
+        default 16
+        range 4 128
+endmenu

@@ -1,0 +1,22 @@
+# TDM bus test firmware, Test 3.1a (ADR-0021; p4-audio; runbook docs/runbooks/tdm-bus-test.md).
+# BENCH ONLY, never in a show build: no S31 buses, no control links, no local monitor output.
+#   tools\idf.ps1 fw-p4-hub -Variant rev_lt_v3,usb8,mcast,mcastdirect,tdmtest build   (the kit, P4 < v3.0)
+# usb8 + mcast give case T4 its hub load (USB playing, multicast to phones); tdmtest alone also builds.
+CONFIG_AUDIO_HUB_TDMTEST=y
+# 0 = wait for a console command on the UART log port (H1): "tdm t1" ... "tdm t7", "tdm stop".
+CONFIG_AUDIO_HUB_TDMTEST_BOOT_CASE=0
+# I2S2 is bus C (the PA DAC bus) and the ES8311 stays silent: no monitor_out.
+CONFIG_HUB_MONITOR_OUT=n
+# The control links leave their pins to the test: 23 (bus A's ADC input), 33 and 32 (the receive lines
+# of buses B and C) and 5 (the clock output). hub_link still runs, with no pins.
+CONFIG_BOARD_LINK0_TX_GPIO=-1
+CONFIG_BOARD_LINK0_RX_GPIO=-1
+CONFIG_BOARD_LINK1_TX_GPIO=-1
+CONFIG_BOARD_LINK1_RX_GPIO=-1
+# The I2S driver's "Clock division info" line for every channel (research section 4: copy it per case).
+CONFIG_I2S_ENABLE_DEBUG_LOG=y
+CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y
+# Per-task CPU in the test's 5 s lines (FreeRTOS run-time stats, esp_timer microseconds, 64-bit counters).
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+CONFIG_FREERTOS_RUN_TIME_COUNTER_TYPE_U64=y
+CONFIG_FREERTOS_RUN_TIME_STATS_USING_ESP_TIMER=y

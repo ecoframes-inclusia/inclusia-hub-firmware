@@ -1,0 +1,8 @@
+# Bench TEST: the airtime guard estimates at a 24 Mbit/s multicast rate instead of the 6 Mbit/s basic rate
+# (docs/multicast.md "The access points' multicast rate"), until the kit's setting (control.ini [venue] multicast_rate)
+# reaches the hub. ONLY with the bench access point set to send multicast at 24 Mbit/s (OpenWrt: option mcast_rate
+# '24000' on the wifi-iface): at 6 Mbit/s on the air the plan below uses 52 % of the channel. Sixteen encoder-card
+# streams then stay at 128 kbit/s, single send, 20.6 % (log "quality (...): 0 by the hub, 0 by the laptop, 16 by the
+# encoder card: ... (limit 30 %, multicast 24 Mbit/s), encoder card 128 kbit/s"). With the kit's enccard build:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,mcastlaptop,noui,mcastshare,mcastbr128,mcastopusc1,s31tdm,enccard,mcastrate24,rev_lt_v3 build
+CONFIG_HUB_MCAST_AIR_RATE_MBPS=24

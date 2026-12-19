@@ -1,0 +1,2 @@
+# Bench: ASCII-only Program_Info (receiver test).
+CONFIG_AURACAST_TX_BENCH_ASCII_LABELS=y

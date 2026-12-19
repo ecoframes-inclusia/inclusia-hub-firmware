@@ -1,0 +1,3 @@
+# Bench: RTN 2 for every BIS (4 x 48 kHz in one BIG: ~71 % airtime instead of ~119 %).
+CONFIG_AURACAST_TX_RTN_OVERRIDE=y
+CONFIG_AURACAST_TX_RTN=2

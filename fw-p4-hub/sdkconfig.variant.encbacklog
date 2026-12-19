@@ -1,0 +1,10 @@
+# Show candidate (2026-10-28): the hub -> encoder-card link sends a late block instead of skipping it
+# (p4-enc/link-backlog, docs/p4-enc.md). On every show image of 10-28 the link skipped about 0.6-1 block a minute under
+# the full show load, each one a click on all phone streams at once: the audio task's catch-up bursts (up to 20 ms with
+# dmacushion) pushed more than 2 blocks into the link's queue, which only gains about 1.1 ms a block (one SPI
+# transaction takes about 3.9 of each 5 ms). 5 blocks may now wait (8 feed slots, +46,080 B PSRAM, about 0.5 KB
+# internal); the latest block then reaches the encoder about 13 ms later than usual, inside the 60 ms budget
+# (lat_ms max was 40-46). Use after enccard in -Variant. If a bench run shows lat_ms max above 55 or over_budget above 0,
+# add CONFIG_HUB_ENC_BUDGET_MS=70 (p4-enc's fallback: every phone stream leaves 10 ms later, still inside T).
+CONFIG_HUB_ENC_BACKLOG_BLOCKS=5
+CONFIG_HUB_ENC_FEED_SLOTS=8

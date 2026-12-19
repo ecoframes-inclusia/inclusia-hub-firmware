@@ -1,0 +1,6 @@
+# The USB interrupt at level 3 (2026-10-27, clicks = empty 250 us slots, docs/research/usb_device_uac.md sections
+# 7.10-7.11): it preempts the level-1 interrupts on its core (the TDM I2S GDMA ones every 5 ms, the encoder link's
+# SPI, the S31 UART, esp_timer) and re-arms the OUT endpoint in time. Critical sections still mask it.
+# The default since round 2 (Kconfig HUB_USB_INTR_LEVEL): this file now only states it, for image names that
+# carry it; variant usbirq1 goes back to level 1.
+CONFIG_HUB_USB_INTR_LEVEL=3

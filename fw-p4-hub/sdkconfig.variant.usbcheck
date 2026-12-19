@@ -1,0 +1,4 @@
+# H4 bench build: check the USB stream bit for bit against the test pattern (docs/runbooks/p4-usb-h4.md).
+# Never for a show: real films fail the check.
+# Usage: tools\idf.ps1 fw-p4-hub -Variant usb8,usbcheck build      (the 4-channel card: -Variant usbcheck)
+CONFIG_HUB_USB_PATTERN_CHECK=y

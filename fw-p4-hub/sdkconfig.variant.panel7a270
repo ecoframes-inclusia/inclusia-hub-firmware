@@ -1,0 +1,5 @@
+# On top of panel7a: the 7-DSI-TOUCH-A mounted the other way up (the UI rotated 270 degrees instead of 90; the
+# touch turns with it). For the bench if panel7a's picture is upside down.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7a,panel7a270 build
+# CONFIG_HUB_UI_ROTATION_90 is not set
+CONFIG_HUB_UI_ROTATION_270=y

@@ -1,0 +1,8 @@
+# BENCH ONLY, never in a show line before the audio is measured: the reverse of panel7hqos (which was harmful to the
+# audio). The DSI frame fetch (DW-GDMA) stays at AXI priority 0 while the CPU, cache, AXI-GDMA and 2D-DMA go to 1, and
+# its reads are rate-limited (level 8, burstiness 16), so under contention the screen fails first (a blue flash)
+# instead of the audio. Watch the TDM, USB and encoder-link counters first, then the screen.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h888,panel7h60,panel7hlimit build
+CONFIG_HUB_UI_DSI_FETCH_LIMIT=y
+CONFIG_HUB_UI_DSI_FETCH_RATE_LEVEL=8
+CONFIG_HUB_UI_DSI_FETCH_BURSTINESS=16

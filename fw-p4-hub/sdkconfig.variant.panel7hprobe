@@ -1,0 +1,20 @@
+# BENCH ONLY, never a show image, used ALONE in the place of panel7h: the 7inch DSI LCD (H) (our box says
+# model H) probed without a UI. The screen's start task cycles through the (H) presets, 5 s each, starting again
+# at the end, and draws the test pattern (colour bars, white frame, red square at the panel's own top-left, black
+# arrow to its own top) or the DSI host's own colour bars. "PROBE NOW Pn ..." names each preset in the log; a tap
+# on the screen holds it ("PROBE TAP ... HELD"), a second tap releases it. No keys needed.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7hprobe build
+CONFIG_HUB_UI=y
+# The probe runs on the 7-inch A build path (it has no UI; its (H) presets do the (H)'s own steps).
+CONFIG_HUB_UI_PANEL_7INCH=y
+CONFIG_HUB_UI_PANEL_PROBE=y
+CONFIG_HUB_UI_PROBE_SET_H=y
+CONFIG_HUB_UI_PROBE_SECONDS=5
+CONFIG_HUB_UI_START_DELAY_MS=0
+# As panel7a: the screen's memory and stack in PSRAM, the CPU copy, the DSI ISR handler from flash.
+CONFIG_HUB_UI_LVGL_PSRAM=y
+CONFIG_HUB_UI_TASK_STACK_PSRAM=y
+CONFIG_LV_DEF_REFR_PERIOD=50
+# CONFIG_HUB_UI_DPI_DMA2D is not set
+# CONFIG_LCD_DSI_ISR_HANDLER_IN_IRAM is not set
+CONFIG_AUDIO_HUB_HOT_IRAM=y

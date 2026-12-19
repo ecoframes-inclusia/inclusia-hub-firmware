@@ -1,0 +1,455 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Hub: touchscreen UI"
+    comment "Display, touch and backlight of the Waveshare ESP32-P4-Module-DEV-KIT -B / -C (docs/ui.md)."
+
+    choice HUB_UI_PANEL
+        prompt "Display panel"
+        default HUB_UI_PANEL_7INCH
+        help
+            Kit -B ships the 7-DSI-TOUCH-A, kit -C the 10.1-DSI-TOUCH-A (docs/hardware/waveshare-p4.md).
+        config HUB_UI_PANEL_7INCH
+            bool "7-DSI-TOUCH-A (kit -B): 720x1280, ILI9881C, 1000 Mbps/lane"
+            help
+                Also our hub kit panel (bench 2026-11-01: its touch reports 720x1280; variant panel7a
+                adds the show guardrails). Portrait-native: the UI is drawn 1280x720 and rotated. Brought up
+                in ui_display.c with waveshare/esp_lcd_ili9881c 2.0.0's steps on the shared I2C bus (the
+                component itself opens a second I2C controller on GPIO7/8); docs/ui.md "The 7-inch panel".
+        config HUB_UI_PANEL_10INCH
+            bool "10.1-DSI-TOUCH-A (kit -C): 800x1280, JD9365, 1500 Mbps/lane"
+        config HUB_UI_PANEL_7INCH_H
+            bool "7inch DSI LCD (H): 1280x720 landscape, 1250 Mbps/lane (variant panel7h)"
+            help
+                Our hub kit panel of 2026-10-31 (Waveshare "7inch DSI LCD (H)", IPS, Goodix touch),
+                on J3 with the 15-pin cable and 5 V from the P4 header. Landscape-native: the UI is drawn
+                1280x720 as on the other panels but needs no rotation. Timing from waveshare/esp_lcd_dsi
+                2.0.0 (DSI_PANEL_DPI_7_INCH_H_CONFIG); docs/ui.md "The 7-inch (H) panel".
+    endchoice
+
+    choice HUB_UI_ROTATION
+        prompt "Landscape orientation"
+        depends on !HUB_UI_PANEL_7INCH_H
+        default HUB_UI_ROTATION_90
+        help
+            The panels are portrait-native; the UI is drawn in landscape and rotated in esp_lvgl_port's
+            flush (by the CPU in the LVGL task; by the PPA with LVGL_PORT_ENABLE_PPA). Pick the one that
+            is upright for the way the screen is mounted (7-DSI-TOUCH-A: variants panel7a / panel7a270).
+        config HUB_UI_ROTATION_90
+            bool "Rotate 90 degrees"
+        config HUB_UI_ROTATION_270
+            bool "Rotate 270 degrees"
+    endchoice
+
+    # The I2C bus on GPIO7/8 is shared by the touch controller, the backlight MCU (0x45) and the
+    # ES8311 codec (monitor_out). Every user first looks it up with i2c_master_get_bus_handle(port)
+    # and only creates it (same port and pins) if it does not exist yet.
+    config HUB_UI_I2C_PORT
+        int "Shared I2C port (touch, backlight, ES8311)"
+        range 0 1
+        default 0
+    config HUB_UI_I2C_SDA_GPIO
+        int "Shared I2C SDA"
+        default 7
+    config HUB_UI_I2C_SCL_GPIO
+        int "Shared I2C SCL"
+        default 8
+
+    config HUB_UI_BRIGHTNESS
+        int "Backlight at start (%)"
+        range 5 100
+        default 80
+
+    config HUB_UI_THEME
+        string "Theme at start"
+        default "hifi-blue"
+        help
+            Id of the theme the UI starts with (fw-p4-hub/components/hub_ui/themes/<id>/, docs/ui.md
+            "Themes"): "hifi-blue" or "camera". The operator can switch on the screen (Hi-Fi blue:
+            the SETUP button; Camera: SETUP > Display); a restart brings this one back. An unknown
+            id falls back to the first theme in the list.
+
+    config HUB_UI_LANG
+        string "Language at start"
+        default "en"
+        help
+            The language pack of the screen's own texts (fw-p4-hub/components/hub_ui/lang/<code>.json,
+            ADR-0022, docs/ui.md "Languages"): its ISO 639-1 or 639-3 code, e.g. "en" or "el" ("ell").
+            profile.ini's ui_lang, once show_profile has it, overrides it while it names a pack. An
+            unknown code falls back to English.
+
+    config HUB_UI_TASK_PRIORITY
+        int "LVGL task priority (must stay below every audio task)"
+        range 1 4
+        default 3
+    config HUB_UI_TASK_CORE
+        int "LVGL task core (study p.32: UI on core 1, audio on core 0)"
+        range 0 1
+        default 1
+
+    # Guardrails for the screen on the show hub (new-boards test C, 2026-10-31): the screen must not
+    # take internal RAM, CPU or PSRAM bandwidth from the show. On by default with the (H) panel only;
+    # the other panels build exactly as before.
+    config HUB_UI_DPI_CLOCK_MHZ
+        int "7inch (H): pixel clock in MHz (80 = 60 Hz as Waveshare tested, 40 = 30 Hz)"
+        depends on HUB_UI_PANEL_7INCH_H
+        range 30 80
+        default 80
+        help
+            The panel reads its whole frame buffer (1280x720 RGB565, 1.8 MB, in PSRAM) out every frame:
+            110 MB/s of PSRAM at 80 MHz (59.6 Hz), half at 40 MHz. The UI draws at most 20 frames a
+            second (LV_DEF_REFR_PERIOD 50 in panel7h), so a slower scan-out loses nothing on the
+            screen if the panel accepts it (to try on the bench: variant panel7h30).
+
+    config HUB_UI_PANEL_PROBE
+        bool "7-DSI-TOUCH-A: bench probe instead of the UI (variant panel7aprobe)"
+        depends on HUB_UI_PANEL_7INCH
+        default n
+        help
+            Bench only, never in a show image: no UI. The screen's start task re-creates the DSI bus, the
+            DPI panel and the ILI9881C init with one preset after the other (lane rate, pixel clock,
+            RGB565/888, porches, burst / non-burst sync pulses / events, the power-up order) and draws a
+            test pattern (colour bars, white frame, red square at the panel's own top-left, arrow to its
+            own top). Each preset logs "PROBE NOW Pn ...". It cycles by itself until a tap on the screen
+            holds the preset, or keys on the log console (UART0) pick one: a number and Enter, n next, a cycle,
+            r re-apply, l list.
+
+    config HUB_UI_PROBE_SET_H
+        bool "Bench probe: only the 7inch DSI LCD (H) presets (variant panel7hstall)"
+        depends on HUB_UI_PANEL_PROBE
+        default n
+        help
+            The (H) path of waveshare/esp_lcd_dsi 2.0.0 (1250 Mbps, 1280x720, porches 64, its MCU registers
+            0xc0/0xc2/0xac/0xab/0xaa/0xad, SWRESET/MADCTL/0x11/0x29) in RGB888 and RGB565 (in = out), with
+            the DSI host's colour bars, 60/40 MHz, non-burst, the old order and 1000 Mbps.
+
+    config HUB_UI_PROBE_SECONDS
+        int "Bench probe: seconds per preset while cycling"
+        depends on HUB_UI_PANEL_PROBE
+        range 5 120
+        default 20
+
+    config HUB_UI_START_DELAY_MS
+        int "Start the screen this long after the hub (ms)"
+        range 0 60000
+        default 0
+        help
+            The display's start task first waits this long, so the screen's allocations and its 1.1 s
+            power-up come after the hub's own start (its lowest free DMA-capable RAM is reached then) and
+            the boot line "screen DMA-capable RAM by step" counts the screen alone. The screen stays dark
+            meanwhile; the hub does not wait for it.
+
+    config HUB_UI_DPI_DMA2D
+        bool "7-inch panels: the 2D-DMA copies LVGL's buffers into the frame buffer"
+        depends on !HUB_UI_PANEL_10INCH
+        default y
+        help
+            Off: the CPU copies them (in the LVGL task, core 1, priority 3). The 2D-DMA copy backend keeps
+            its transaction pool and descriptors in internal DMA-capable RAM, which the show needs (the
+            screen may cost about 2 KB of it). The 10.1" JD9365 component turns the 2D-DMA on itself.
+
+    config HUB_UI_7A_RGB888
+        bool "7-DSI-TOUCH-A: send RGB888 over DSI (chips v3 and later)"
+        depends on HUB_UI_PANEL_7INCH && !ESP32P4_SELECTS_REV_LESS_V3
+        default n
+        help
+            The frame buffer stays RGB565; the DSI bridge sends RGB888, the format of Waveshare's Linux
+            driver (panel-waveshare-dsi-v2.c, 7.0-dsi-touch-a) and of the init table's COLMOD 0x77.
+            80 MHz x 24 bit / 2 lanes = 960 of the 1000 Mbps per lane. Not on chips before v3: their DSI
+            bridge has one colour-format field for input and output (mipi_dsi_brg_ll.h), so RGB565 in and
+            RGB888 out is not possible there (our kit is v1.3).
+
+    config HUB_UI_7A_KERNEL_TIMING
+        bool "7-DSI-TOUCH-A: the Linux driver's porches"
+        depends on HUB_UI_PANEL_7INCH
+        default n
+        help
+            h front/sync/back 120/100/100, v 10/10/10 (ws_panel_7_a_mode) at 80 MHz instead of the
+            ESP-IDF component's 33/50/239 and 2/30/20; RGB888 as there.
+
+    config HUB_UI_7H_RGB888
+        bool "7inch (H): RGB888 frame buffer, sent as RGB888 (variant panel7h888)"
+        depends on HUB_UI_PANEL_7INCH_H
+        default n
+        help
+            The frame buffer, LVGL's two draw buffers and the DSI stream in RGB888, in = out (chips before
+            v3 cannot convert RGB565 to RGB888 in the bridge). The setting of Waveshare's esp_lcd_dsi test
+            app and the bench probe's P1, seen working on 2026-11-01. Costs: 1280x720x3 = 2700 KB PSRAM
+            for the frame buffer, about 163 MB/s of PSRAM reads at 59 Hz, 2 x 300 KB draw buffers.
+
+    config HUB_UI_SWAP_RB
+        bool "7-inch panels: swap red and blue in the copy into the frame buffer"
+        depends on !HUB_UI_PANEL_10INCH && !HUB_UI_DPI_DMA2D
+        default n
+        help
+            For a panel that shows red as blue: the CPU copy (a draw-bitmap hook) swaps red and blue, for
+            RGB565 and RGB888. The DSI bridge has no colour-order setting, and a panel in video mode may
+            ignore MADCTL's BGR bit. Needs the CPU copy (HUB_UI_DPI_DMA2D off).
+
+    config HUB_UI_7H_VBP
+        int "7inch (H): vertical back porch (lines)"
+        depends on HUB_UI_PANEL_7INCH_H
+        range 1 1023
+        default 64
+    config HUB_UI_7H_VFP
+        int "7inch (H): vertical front porch (lines)"
+        depends on HUB_UI_PANEL_7INCH_H
+        range 1 1023
+        default 64
+        help
+            A longer vertical blanking (back + front porch) lowers the frame rate, and with it the PSRAM
+            scan-out, at the proven pixel clock and line timing: Hz = clock / (1472 x (720 + 64 + VBP + VFP)).
+            At 60 MHz: 627 + 627 = 20 Hz (55 MB/s in RGB888, panel7hvb20), 966 + 967 = 15 Hz (41 MB/s,
+            panel7hvb15). The (H) has no frame memory, so it must take the long blanking: bench it.
+
+    config HUB_UI_7H_LANE_MBPS
+        int "7inch (H): DSI lane bit rate in Mbps (1250 = esp_lcd_dsi 2.0.0)"
+        depends on HUB_UI_PANEL_7INCH_H
+        range 500 1500
+        default 1250
+        help
+            The bench probe's (H) presets P2 (1250 Mbps, 80 MHz), P5 (1250, 60 MHz) and P8 (1000, 80 MHz) all
+            run RGB565; pick the one we saw working with this and HUB_UI_DPI_CLOCK_MHZ (variants
+            panel7h60, panel7h1000). RGB565 at 80 MHz needs 640 Mbps per lane.
+
+    config HUB_UI_7H_DOUBLE_FB
+        bool "7inch (H): two frame buffers, a page appears in one go (variant panel7h2fb)"
+        depends on HUB_UI_PANEL_7INCH_H
+        default n
+        help
+            Our own flush (not esp_lvgl_port's avoid_tearing, which writes back the whole frame buffer from
+            the cache every frame): LVGL draws into the frame buffer the panel does not scan; the flush writes
+            back only the changed rows, flips with a one-pixel draw of that buffer and waits for the frame
+            being scanned to end. LVGL copies each changed area once more into the other buffer.
+            Costs a second frame buffer in PSRAM (2700 KB in RGB888). Bench 2026-11-01: with one buffer we
+            saw a page switch painted like a page being transmitted.
+
+    config HUB_UI_7H_DIRECT
+        bool "7inch (H): LVGL draws straight into the frame buffer (direct mode, no copy)"
+        depends on HUB_UI_PANEL_7INCH_H && !HUB_UI_7H_DOUBLE_FB
+        default n
+        help
+            LVGL renders only the changed areas, once, into the DPI frame buffer the panel scans; the flush only
+            writes the rows back from the cache. No draw buffers, no copy: the least PSRAM traffic and CPU for
+            the show (bench 2026-11-01: the CPU copy into the 2.7 MB RGB888 frame buffer was seen drawing
+            line by line). A changing area may tear for one frame (one frame buffer).
+
+    config HUB_UI_7H_VSYNC
+        bool "7inch (H): start each LVGL render at the panel's vsync (direct mode)"
+        depends on HUB_UI_7H_DIRECT
+        default n
+        help
+            With one frame buffer scanned top to bottom, a render that crosses the scan line shows as a moving
+            line. The DPI's vsync interrupt (once a frame, 45-59 Hz) releases each render (LV_EVENT_RENDER_START,
+            only when something is to be redrawn; at most 30 ms wait), so small updates land in the blanking or
+            ahead of the scan. Full-screen redraws can still tear.
+
+    config HUB_UI_DSI_FETCH_LIMIT
+        bool "BENCH: DSI frame fetch below every other AXI master, rate-limited"
+        depends on !HUB_UI_PANEL_10INCH
+        default n
+        help
+            The reverse of HUB_UI_DSI_FETCH_QOS: the DW-GDMA stays at read/write priority 0 while the CPU,
+            the cache, the AXI-GDMA and the 2D-DMA go to 1, and its reads pass a token-bucket regulator. Under
+            contention the screen should fail first (a blue flash) instead of the audio. System-wide QoS
+            change: bench only, measure the audio before anything else (variant panel7hlimit).
+    config HUB_UI_DSI_FETCH_RATE_LEVEL
+        int "BENCH: DSI fetch read transaction rate level (1/2^(n+1) per cycle)"
+        depends on HUB_UI_DSI_FETCH_LIMIT
+        range 1 11
+        default 8
+    config HUB_UI_DSI_FETCH_BURSTINESS
+        int "BENCH: DSI fetch read burstiness (token bucket depth)"
+        depends on HUB_UI_DSI_FETCH_LIMIT
+        range 1 256
+        default 16
+
+    config HUB_UI_DSI_FETCH_QOS
+        int "DSI frame-buffer fetch: AXI read QoS of the DW-GDMA (0 = unchanged)"
+        depends on !HUB_UI_PANEL_10INCH
+        range 0 15
+        default 0
+        help
+            Every AXI master of the P4 has read priority 0 by default. The DSI bridge fetches the frame buffer
+            from PSRAM through the DW-GDMA; when the fetch loses a collision on the PSRAM port the panel shows a
+            blue flash ("underrun happens"). A higher value lets the fetch win. The hub's audio DMA does not use
+            the DW-GDMA, but the CPU's PSRAM accesses wait more under a collision. HARMFUL TO AUDIO: at 8 the
+            bench (2026-11-01, film + full load) had 11024 TDM underruns and 30 ms audio blocks. Keep it at 0.
+
+    config HUB_UI_FILM_SCREEN_OFF
+        bool "Screen off while the hub plays audio (any mode; a tap wakes it in setup mode)"
+        default n
+        help
+            The panel's scan-out reads the frame buffer from PSRAM all the time; under a film that broke the
+            show audio (bench 2026-11-01). With this, while the hub plays audio in any mode (a player reports
+            PLAYING, or the USB stream carries sound: films, pre-show music, ads, sound checks), the
+            backlight goes off, the DSI host sends its own pattern instead of the frame buffer (no PSRAM reads)
+            and LVGL stops drawing. Audio counts only on an open USB stream. Show mode: LVGL is stopped
+            altogether while dark (measured equal to the screenless hub); the screen comes back when the
+            stream has been closed for HUB_UI_FILM_HOLD_S. Setup mode: a light path (model once a second, touch
+            every 250 ms); back HUB_UI_FILM_HOLD_S after the audio stops, a tap wakes it for HUB_UI_FILM_WAKE_S.
+            On waking the (H)'s DPI panel is re-created (a frame-synchronous scan-out), the UI is drawn, then
+            the backlight comes on. Log: "screen off for the film",
+            "screen awake (tap), N s".
+
+    config HUB_UI_DARK_SUSPEND
+        bool "Stop LVGL while dark in setup mode too (show mode always does)"
+        depends on HUB_UI_FILM_SCREEN_OFF
+        default n
+        help
+            Show mode always stops LVGL while dark (no model polling, no touch reads, no LVGL timers; the
+            watcher resumes it when the USB stream has been closed for HUB_UI_FILM_HOLD_S). With this, setup
+            mode does too and has no tap wake (variant panel7hdarksus).
+
+    config HUB_UI_FILM_HOLD_S
+        int "Seconds without audio before the screen comes back"
+        depends on HUB_UI_FILM_SCREEN_OFF
+        range 1 60
+        default 5
+        help
+            Short pauses between items do not turn the screen on; setup mode turns it on at once.
+
+    config HUB_UI_FILM_WAKE_S
+        int "Setup mode: seconds the screen stays on after a tap while audio plays (0 = no wake)"
+        depends on HUB_UI_FILM_SCREEN_OFF
+        range 0 300
+        default 30
+        help
+            Show mode never wakes while audio plays. 0 = no wake in setup mode either (variant
+            panel7hfilmstrict); a tap only logs that it was ignored.
+
+    config HUB_UI_LABEL_GROW_ONLY
+        bool "Live labels only grow (no layout pass when a value gets narrower)"
+        default n
+        help
+            A bound label keeps the width of its widest text so far (min_width): a meter or packet count whose
+            digits get narrower no longer shrinks it, so its flex row is not laid out again and its neighbours
+            are not redrawn. Content-sized labels only. The preview (ui_sim) does not set it.
+
+    config HUB_UI_PAGE_JUMP
+        bool "Pages jump instead of sliding"
+        default n
+        help
+            A slide redraws the whole page every frame while it moves; a jump redraws it once.
+
+    config HUB_UI_REFR_QUIET_MS
+        int "Refresh and touch period while lit with no audio (ms; 0 = LV_DEF_REFR_PERIOD)"
+        depends on HUB_UI_FILM_SCREEN_OFF
+        range 0 50
+        default 0
+        help
+            Faster answers to a finger while the screen is lit and no audio plays, when the PSRAM and core 1 are
+            quiet. During a setup-mode tap wake with audio it stays at LV_DEF_REFR_PERIOD (plan R10). Bench:
+            variant panel7hperf20.
+
+    config HUB_UI_TIMING_LOG
+        bool "Timing lines in the log: slow refreshes, page builds, taps"
+        default y
+        help
+            "ui: render took ...", "ui: page <id> built in ..." and "ui: tap to done ..." (docs/ui.md "Measuring the
+            screen"). One line per event, none while the screen is dark.
+
+    config HUB_UI_PERF_DRIVER
+        bool "BENCH: the screen measures itself and prints a table (variants panel7hperf, panel7hperf20)"
+        default n
+        help
+            Bench only, never in a show image. Once the screen is lit and no audio plays it jumps through every page
+            of the theme, holds the first page with synthetic meters moving at 10 Hz and prints min / median / max
+            per page and for the live phase, and the CPU share of the LVGL task (docs/ui.md "Measuring the screen").
+            Audio or a dark screen starts it again from the beginning.
+
+    config HUB_UI_PERF_STALL_PROBE
+        bool "BENCH: a task on each core records its longest stalls and what LVGL did then"
+        depends on HUB_UI_PERF_DRIVER
+        default n
+        help
+            Off unless asked for (variant panel7hstall): its stacks are most of a bench image's extra DMA-capable RAM.
+            A task at almost the highest priority on each core wakes every 2 ms and keeps the longest gaps of 10 ms or
+            more, with LVGL's step and the driver's page at that moment (lines 'perf stall'): a gap means nothing could
+            run on that core, interrupts off or a stalled memory path. On core 1 it also reads the LVGL task's priority
+            (lines 'perf boost': above its own = inherited), and when the encoder copier stays ready without running
+            (lines 'perf starved') it reads the task table twice and names who ran instead. Costs about 3.6 KB of
+            DMA-capable RAM (bench 2026-11-02) and about 0.5 % of each core.
+
+    config HUB_UI_RENDER_UNLOCK
+        bool "Let go of the LVGL lock while a refresh draws"
+        default y
+        help
+            A FreeRTOS task keeps an inherited priority until it has given back ALL its mutexes, and esp_lvgl_port holds
+            its lock across lv_timer_handler(). So a task that waits a moment for any other mutex the LVGL task holds
+            leaves LVGL at that task's priority until the handler ends, a whole page drawn above the encoder link
+            (bench 2026-11-02, image 824d0f65: LVGL at priority 21 or 23 for up to 140 ms, the encoder link dropped 4 times
+            with the lock kept and never with it let go). The lock is released from the start of a render to its end;
+            only the screen's start uses it from another task, and this begins after that.
+
+    config HUB_UI_PERF_ROUNDS
+        int "BENCH: rounds through the pages"
+        depends on HUB_UI_PERF_DRIVER
+        range 1 20
+        default 10
+
+    config HUB_UI_PERF_LIVE_S
+        int "BENCH: seconds of live meters"
+        depends on HUB_UI_PERF_DRIVER
+        range 1 300
+        default 60
+
+    config HUB_UI_NP_POLL_MS
+        int "Now-playing refresh while a film runs (ms; 40 = 25 Hz, the timecode's frames)"
+        range 40 200
+        default 40
+
+    config HUB_UI_METER_MS
+        int "Inclusia OVERVIEW: the level bars every (ms; 100 = with each level reading, as before)"
+        range 10 100
+        default 100
+        help
+            The hub's levels come 10 times a second, each the RMS and peak of one 5 ms audio block. At 100 the
+            inclusia theme's OVERVIEW draws each reading as it is, as before. Below 100 its bars are drawn this often
+            and follow the readings (ui_meter_follow()): up at once, down at most 20 dB/s, so they fall smoothly
+            instead of jumping between readings. Only those bars: the numbers, the warning words, AURACAST and FILM
+            stay at 100 ms, and the hub's level frames and requests do not change. Pair it with
+            LV_DEF_REFR_PERIOD (the panel P4: both 20). A divisor of 100 keeps the 100 ms exact.
+
+    config HUB_UI_TOUCH_DEBUG
+        bool "Bench: a red cross where LVGL takes the finger to be"
+        default n
+        help
+            Drawn on LVGL's top layer at every touch read, so we see any offset at once. Bench images
+            only; the per-press log line "touch: raw x,y -> x,y" is always there.
+
+    config HUB_UI_TOUCH_SWAP_XY
+        bool "7inch (H): swap the touch's X and Y"
+        depends on HUB_UI_PANEL_7INCH_H
+        default n
+    config HUB_UI_TOUCH_MIRROR_X
+        bool "7inch (H): mirror the touch left-right"
+        depends on HUB_UI_PANEL_7INCH_H
+        default n
+    config HUB_UI_TOUCH_MIRROR_Y
+        bool "7inch (H): mirror the touch top-bottom"
+        depends on HUB_UI_PANEL_7INCH_H
+        default n
+        help
+            For the bench if a tap lands elsewhere than the finger: the boot log's "first touch" line
+            shows the controller's raw and the panel's coordinates.
+
+    config HUB_UI_LVGL_PSRAM
+        bool "LVGL's memory pool and the UI's static data in PSRAM"
+        default y if HUB_UI_PANEL_7INCH_H
+        default n
+        help
+            linker.lf moves the .bss of hub_ui and LVGL (LVGL's 128 KB pool, LV_MEM_SIZE, among it) from
+            internal RAM to PSRAM. Internal RAM is the hub's DMA-capable RAM (the show line's lowest is
+            about 22 KB). Nothing of it is touched with the cache off: the DSI and DMA2D interrupts that
+            reach LVGL are not IRAM-safe (LCD_DSI_ISR_IRAM_SAFE, DMA2D_ISR_IRAM_SAFE off).
+
+    config HUB_UI_TASK_STACK_PSRAM
+        bool "LVGL task stack in PSRAM"
+        default y if HUB_UI_PANEL_7INCH_H
+        default n
+        depends on FREERTOS_TASK_CREATE_ALLOW_EXT_MEM
+        help
+            The LVGL task's 8 KB stack in PSRAM instead of internal RAM. Safe while nothing the UI calls
+            writes the flash (a stack in PSRAM may not disable the cache): the UI acts only through
+            hub_ui_ops_t, and no hub component writes NVS or partitions (OTA runs in its own task).
+endmenu

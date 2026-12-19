@@ -1,0 +1,2 @@
+# Bench: advertising itvl_max = itvl_min + 10 ms (the controller picks).
+CONFIG_AURACAST_TX_BENCH_ADV_RANGE_MS=10

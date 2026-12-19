@@ -1,0 +1,2 @@
+# Bench: bcast carries bcast_layout_max_slots() slots, not tx_app's count.
+CONFIG_AURACAST_TX_BENCH_LAYOUT_SLOTS=y

@@ -1,0 +1,2 @@
+# Bench: mono with the Audio_Channel_Allocation LTV left out (SIG mono).
+CONFIG_AURACAST_TX_MONO_AS_OMITTED=y

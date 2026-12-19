@@ -1,0 +1,2 @@
+# Bench isolation: subgroups layout with 1 slot (1 BIG, 1 BIS).
+CONFIG_AURACAST_TX_SUBGROUP_SLOTS=1

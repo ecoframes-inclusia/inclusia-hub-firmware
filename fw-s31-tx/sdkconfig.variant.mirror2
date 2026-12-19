@@ -1,0 +1,2 @@
+# Bench: 2 extra BIS repeating slots 0 and 1 (6 BIS with 4 slots, the controller maximum).
+CONFIG_AURACAST_TX_BENCH_MIRROR_BIS=2

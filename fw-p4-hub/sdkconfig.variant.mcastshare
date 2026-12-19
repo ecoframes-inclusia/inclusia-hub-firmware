@@ -1,0 +1,7 @@
+# ADR-0028 points 4-6 on a bench build (docs/multicast.md "Encode only what sounds"): streams with bit-identical
+# frames share one encoder, digital silence sleeps (a pre-encoded Opus silence frame), the load governor (margin 70 %
+# of 20 ms) steps the quality down, hands a stream to the laptop or sheds one. Nothing changes on the wire; off in
+# show builds until the bench passes. Together with the kit's bench build, e.g.:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,mcastshare,rev_lt_v3 build
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,mcastlaptop,mcastshare,rev_lt_v3 build
+CONFIG_HUB_MCAST_SHARE_SLEEP=y

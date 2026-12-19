@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Hub: firmware updates (hub_ota)"
+    config HUB_OTA_ENABLE
+        bool "Update the hub from the microSD card (reserved: an empty stub)"
+        default n
+        help
+            Part p4-ota, ADR 0008 (reserved): updates are a pre-show
+            step, never while on air, while USB audio streams or in show mode. The start hook runs
+            before the audio path. A web update stays a separate option, off by default.
+endmenu

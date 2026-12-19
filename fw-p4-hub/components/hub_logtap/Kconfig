@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Hub: log tap"
+    config HUB_LOGTAP_RING_KB
+        int "Last lines of the log kept (KB, PSRAM)"
+        default 512
+        range 4 8192
+        help
+            The tap keeps the newest lines of this boot's log in this much memory (about 5000 lines
+            of 100 characters in 512 KB); older ones are dropped, oldest first. Without PSRAM it
+            takes 16 KB of internal RAM instead.
+    config HUB_LOGTAP_HEAD_KB
+        int "First lines of the boot kept (KB, PSRAM)"
+        default 32
+        range 0 1024
+        help
+            The start of the boot (versions, profile, card, links) stays in the log for the whole
+            boot, however much is logged later.
+endmenu

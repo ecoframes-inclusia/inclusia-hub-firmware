@@ -1,0 +1,4 @@
+# On top of panel7hfilmoff (after it): no tap wake in setup mode either. Show mode never wakes while audio plays anyway;
+# with this a tap during audio is only logged in every mode.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h888,panel7h60,panel7hfilmoff,panel7hfilmstrict build
+CONFIG_HUB_UI_FILM_WAKE_S=0

@@ -1,0 +1,4 @@
+# Wire test master: SCLK 26.67 MHz (480 MHz SPLL / 18; Espressif's full-duplex limit through the GPIO matrix,
+# docs spi_master "Timing Considerations"). After wiremaster,wire16: 16 channels, L 11572, xfer about 3.5 ms.
+# 26666666, not 26666667: the driver divides the SPLL by the integer part of 480 MHz / asked.
+CONFIG_ENC_WIRE_CLOCK_HZ=26666666

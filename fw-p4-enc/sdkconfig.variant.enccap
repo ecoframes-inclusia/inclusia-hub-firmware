@@ -1,0 +1,21 @@
+# Bench: the Opus capacity of the encoder kit on its own (2026-10-25, p4-enc round 3): no SPI link (GPIO 2, 3, 4,
+# 32 and 33 stay inputs, the jumpers to the hub may stay on), N Opus encoders (48 kHz mono, 20 ms, AUDIO, CBR, as
+# the hub's phone streams) on a 10 s generated test signal, half on each core, one 20 ms period; sweeps N x bitrate x
+# complexity at boot and prints one ENC_CAP line per point and a summary table (main/enccap.c). Code in flash,
+# default 128 KB L2 cache, states in PSRAM (the hub's placement). The kits: with rev_lt_v3.
+#   tools\idf.ps1 fw-p4-enc -Variant rev_lt_v3,enccap build
+# The fast image adds encfast: -Variant rev_lt_v3,enccap,encfast. Never a show build.
+CONFIG_ENC_ROLE_CAP=y
+# The defaults (the encoder) take 256 KB of L2 cache; the capacity bench's first image keeps the hub's 128 KB.
+CONFIG_CACHE_L2_CACHE_128KB=y
+# CONFIG_CACHE_L2_CACHE_256KB is not set
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_SPEED_200M=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_enccap.csv"
+# Idle % per core (FreeRTOS run-time counters, microseconds).
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+CONFIG_FREERTOS_RUN_TIME_COUNTER_TYPE_U64=y
+# An overloaded point keeps both cores busy for a minute: the task watchdog must not watch the idle tasks.
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=n
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=n

@@ -1,0 +1,21 @@
+# fw-p4-enc defaults: ESP32-P4 rev 3.x (the kit, chip v1.3: add -Variant rev_lt_v3).
+CONFIG_IDF_TARGET="esp32p4"
+CONFIG_ESP32P4_REV_MIN_300=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=5
+CONFIG_ESP_BROWNOUT_DET=y
+# The encoder (the default image, docs/p4-enc.md section 11) with the capacity bench's fast settings (encfast,
+# 2026-10-25: 16 x 128 kbit/s complexity 1 fit): PSRAM for the frame buffers and the states that do not fit inside,
+# 256 KB L2 cache, the CELT encode code in IRAM (Kconfig ENC_CAP_OPUS_IRAM 1 in the encoder image, main/linker.lf).
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_SPEED_200M=y
+# CONFIG_CACHE_L2_CACHE_128KB is not set
+CONFIG_CACHE_L2_CACHE_256KB=y
+# One 3 MB app (as the capacity bench's).
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_enccap.csv"
+# Two encoder workers can keep both cores busy for a while: the task watchdog must not watch the idle tasks.
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=n
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=n

@@ -1,0 +1,10 @@
+# On top of the (H) UI variants: the screen goes dark whenever the hub plays audio, in any mode (a reported film, or
+# sound on the USB stream: films, pre-show music, ads, rehearsals, sound checks), with no frame-buffer scan-out (the
+# DSI host's own pattern behind a dark backlight) and no LVGL drawing, so the audio keeps the PSRAM (bench 2026-11-01:
+# on this kit any scan-out during audio breaks it). It comes back 5 s after the audio stops. Show mode: no wake while
+# audio plays. Setup mode: a tap wakes it for 30 s (a sound check), the tap presses nothing.
+# Our show set (2026-11-01, "screen off during film play until the 3rd P4 kit"):
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h888,panel7h60,panel7hfilmoff build
+CONFIG_HUB_UI_FILM_SCREEN_OFF=y
+CONFIG_HUB_UI_FILM_WAKE_S=30
+CONFIG_HUB_UI_FILM_HOLD_S=5

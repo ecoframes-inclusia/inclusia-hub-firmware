@@ -1,0 +1,24 @@
+# The encoder card on the bench (p4-enc; ADR-0035, docs/p4-enc.md section 10, docs/multicast.md "Encoder-card
+# streams"). BENCH ONLY, never in a show build. The encoder kit runs fw-p4-enc's default image (the encoder); hub_enc
+# registers with net_mcast, sends net_mcast's tap blocks (16 link channels = streams 1..16) over SPI at 26.67 MHz and
+# hands the frames back; net_mcast adopts the card and falls back to the hub's own encoders (streams 1..8). The pins
+# borrow the second S31's bus B and link B, so both are off (as enctest). Needs a 16-wide tap for streams 9..16
+# (usb16: AUDIO_HUB_WIDE16) and hub_app starting hub_enc before net_mcast (p4-core/enc-start).
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,...,enccard,rev_lt_v3 build
+CONFIG_HUB_ENC=y
+CONFIG_HUB_ENC_MODE_CARD=y
+CONFIG_HUB_ENC_CHANNELS=16
+CONFIG_HUB_ENC_CLOCK_HZ=26666666
+CONFIG_HUB_ENC_BUDGET_MS=60
+CONFIG_HUB_ENC_CORE=1
+# Link task 21 and copier 22 (2026-10-30; 12 and 19 before): above every console waiter seen at a film start
+# (TinyUSB 20, lwIP 18), whose wait lends its priority to a core-1 task spinning out a long log line on the UART;
+# that stopped the link for up to 84 ms at the bench's film starts (docs/p4-enc.md section 10 "Priorities and the
+# console").
+CONFIG_HUB_ENC_PRIORITY=21
+CONFIG_HUB_ENC_FEED_PRIORITY=22
+CONFIG_BOARD_BUS1_BCLK_GPIO=-1
+CONFIG_BOARD_BUS1_WS_GPIO=-1
+CONFIG_BOARD_BUS1_DOUT_GPIO=-1
+CONFIG_BOARD_LINK1_TX_GPIO=-1
+CONFIG_BOARD_LINK1_RX_GPIO=-1

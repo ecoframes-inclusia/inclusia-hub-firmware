@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this firmware, please cite it as below."
+title: "Inclusia Hub: firmware for multilingual accessible film screenings"
+type: software
+authors:
+  - name: "EcoFrames non-profit organisation"
+version: "v1.0.0-rc.1"
+license: Apache-2.0
+repository-code: "https://github.com/ecoframes-inclusia/inclusia-hub-firmware"
+abstract: "Firmware for ESP32-P4 and ESP32-S31 boards: a USB sound card with up to 16 channels, Auracast broadcasts, and Opus streams to smartphones, for screenings where each viewer hears the film version they need. Under development; release candidate, not certified."
+keywords:
+  - accessibility
+  - audio description
+  - Auracast
+  - ESP32

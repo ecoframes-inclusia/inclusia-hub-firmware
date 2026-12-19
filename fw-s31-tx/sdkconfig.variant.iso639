@@ -1,0 +1,2 @@
+# Bench: Program_Info = the ISO 639 code only (ASCII), 2026-10-22.
+CONFIG_AURACAST_TX_BENCH_PI_ISO639=y

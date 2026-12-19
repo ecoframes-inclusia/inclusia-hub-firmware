@@ -1,0 +1,4 @@
+# On top of panel7h: the (H) at a 60 MHz pixel clock (45 Hz, 82 MB/s of PSRAM scan-out instead of 109), lane rate
+# 1250 Mbps: the bench probe's preset P5 ((H), RGB565, 60 MHz). For the case that our pick is P5.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h60 build
+CONFIG_HUB_UI_DPI_CLOCK_MHZ=60

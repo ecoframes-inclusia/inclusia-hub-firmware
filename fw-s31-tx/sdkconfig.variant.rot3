@@ -1,0 +1,2 @@
+# Bench: rotate the slots over the subgroups by 3 (French on BIS 1, German on BIS 4).
+CONFIG_AURACAST_TX_BENCH_SUBGROUP_ROTATE=3

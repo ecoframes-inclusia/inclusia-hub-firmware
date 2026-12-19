@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Panel link: the UART to the hub (ADR-0041)"
+    config PANEL_LINK
+        bool "The link to the hub (variant link)"
+        depends on !PANEL_DEMO
+        default n
+        help
+            link_uart as session master on its own UART: the hello every second until the hub answers, then the
+            control API's status, info and listeners as requests, the operator's actions, and the hub's meters
+            (PANEL_LEVELS, 10 Hz). From boot this board drives its TX pin (the hello and the heartbeat, about 51 bytes a
+            second) until it hears the hub. docs/link-protocol.md "The panel link", docs/panel.md "The link".
+
+    config PANEL_LINK_UART_PORT
+        int "UART (0 is the console on the Type-C UART port)"
+        depends on PANEL_LINK
+        range 1 4
+        default 1
+
+    config PANEL_LINK_TX_GPIO
+        int "TX GPIO (to the hub's RX, GPIO36)"
+        depends on PANEL_LINK
+        default 20
+
+    config PANEL_LINK_RX_GPIO
+        int "RX GPIO (from the hub's TX, GPIO6)"
+        depends on PANEL_LINK
+        default 21
+
+    config PANEL_LINK_BAUD
+        int "Baud, as on the hub (CONFIG_HUB_PANEL_BAUD; no negotiation)"
+        depends on PANEL_LINK
+        default 921600
+        help
+            921600 is the floor; bench test T2 chooses the speed (2000000 is the target), the same on both boards.
+endmenu

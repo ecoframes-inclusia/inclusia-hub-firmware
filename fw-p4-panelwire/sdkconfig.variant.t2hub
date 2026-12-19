@@ -1,0 +1,3 @@
+# T2, the hub kit's side: TX GPIO6, RX GPIO36, follows the third kit (the plan's wiring sheet).
+CONFIG_PANELWIRE_ROLE_FOLLOWER=y
+CONFIG_PANELWIRE_SECONDS=600

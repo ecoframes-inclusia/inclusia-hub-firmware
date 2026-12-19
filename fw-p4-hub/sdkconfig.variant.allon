@@ -1,0 +1,11 @@
+# Every optional hub component on, the stubs included: build coverage, not a show configuration.
+# Usage: tools\idf.ps1 fw-p4-hub -Variant panel10,allon build
+# Stages 2/3 are default y today; they are set here too, so a base layer that turns one off
+# cannot silently drop it from this coverage build.
+CONFIG_HUB_UI=y
+CONFIG_HUB_MONITOR_OUT=y
+CONFIG_HUB_MULTICAST=y
+CONFIG_HUB_NET_ENABLE=y
+CONFIG_HUB_WEB_ENABLE=y
+CONFIG_HUB_CONSOLE_ENABLE=y
+CONFIG_HUB_OTA_ENABLE=y

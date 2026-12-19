@@ -1,0 +1,6 @@
+# Bench experiment (docs/research/usb_device_uac.md section 7.4): TinyUSB's task and the USB interrupt
+# on core 1 instead of core 0 (the audio task's core). At High Speed the interrupt must answer within
+# a 125 us microframe; try it when the 5 s "USB in" lines show late handlers with microframes
+# without a packet.
+# Usage: tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,usbcore1,rev_lt_v3 build
+CONFIG_HUB_USB_CORE=1

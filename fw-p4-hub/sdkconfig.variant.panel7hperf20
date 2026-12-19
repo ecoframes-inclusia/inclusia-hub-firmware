@@ -1,0 +1,13 @@
+# BENCH ONLY, never in the show line. panel7hperf (its comment says what it does) with the refresh and the touch reads
+# every 20 ms instead of 50 while the screen is lit and no audio plays (plan R10; we accepted it only while lit and
+# no audio: a setup-mode tap wake with audio stays at 50 ms). Use it INSTEAD of panel7hperf, not on top of it:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,mcastlaptop,panel7h,panel7h888,panel7h60,panel7hfilmoff,panel7hperf20,mcastshare,mcastbr128,mcastopusc1,s31tdm,dmacushion,enccard,encbacklog,usbringcpu,lwippsram,mcastreports,mcastcaptions,rev_lt_v3 build
+CONFIG_HUB_UI_REFR_QUIET_MS=20
+CONFIG_HUB_UI_PERF_DRIVER=y
+CONFIG_HUB_UI_PERF_ROUNDS=10
+CONFIG_HUB_UI_PERF_LIVE_S=60
+CONFIG_HUB_UI_PAGE_JUMP=y
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+CONFIG_FREERTOS_RUN_TIME_COUNTER_TYPE_U64=y
+CONFIG_FREERTOS_RUN_TIME_STATS_USING_ESP_TIMER=y

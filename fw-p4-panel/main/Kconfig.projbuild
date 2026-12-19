@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Panel: the touchscreen's own board"
+    config PANEL_C6_ENABLE_GPIO
+        int "ESP32-C6 co-processor enable (driven low: its 2.4 GHz Wi-Fi stays off, ADR-0005)"
+        default 54
+        help
+            As fw-p4-hub's BOARD_C6_ENABLE_GPIO: the kit's C6 is held in reset from the first lines of app_main.
+
+    config PANEL_DEMO
+        bool "Demo mode: recorded answers, no link (variant demo)"
+        default n
+        help
+            Every page shows on a kit with no hub and no wire: panel_model's recorded answers, meters and counters
+            that move on their own, an operator's action logged and carried out on the local copy. Never a show image.
+
+    config PANEL_DEMO_ROTATE_S
+        int "Demo mode: seconds between the show and the faults answers (0 = the show only)"
+        depends on PANEL_DEMO
+        range 0 3600
+        default 0
+endmenu

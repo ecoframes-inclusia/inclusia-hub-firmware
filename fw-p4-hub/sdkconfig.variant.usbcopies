@@ -1,0 +1,5 @@
+# Bench A/B (2026-10-27, docs/research/usb_device_uac.md section 7.10): a lost slot concealed the old way, with
+# copies of the newest packet after it (A, B, C, D, D' for A, [lost], B, C, D), instead of the default bridge in
+# the hole (CONFIG_HUB_USB_CONCEAL_BRIDGE). Same sample count either way.
+# Usage: add usbcopies after usb16 in the image's variants.
+CONFIG_HUB_USB_CONCEAL_BRIDGE=n

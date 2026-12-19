@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Hub: local monitor output (ES8311 speaker)"
+    comment "Waveshare ESP32-P4-Module-DEV-KIT pins (docs/hardware/waveshare-p4.md)"
+
+    config MONITOR_OUT_I2S_PORT
+        int "I2S controller (0 and 1 carry the S31 buses)"
+        default 2
+        range 0 2
+    config MONITOR_OUT_I2S_MCLK_GPIO
+        int "ES8311 MCLK"
+        default 13
+    config MONITOR_OUT_I2S_BCLK_GPIO
+        int "ES8311 SCLK/BCLK"
+        default 12
+    config MONITOR_OUT_I2S_WS_GPIO
+        int "ES8311 LRCK/WS"
+        default 10
+    config MONITOR_OUT_I2S_DOUT_GPIO
+        int "P4 DOUT -> ES8311 DSDIN"
+        default 9
+    config MONITOR_OUT_I2C_PORT
+        int "I2C port (shared with touch + backlight)"
+        default 0
+    config MONITOR_OUT_I2C_SDA_GPIO
+        int "I2C SDA"
+        default 7
+    config MONITOR_OUT_I2C_SCL_GPIO
+        int "I2C SCL"
+        default 8
+    config MONITOR_OUT_PA_GPIO
+        int "NS4150B PA enable (active high, -1 = none)"
+        default 53
+
+    config MONITOR_OUT_VOLUME
+        int "Speaker volume (0-100)"
+        default 60
+        range 0 100
+    config MONITOR_OUT_CUSHION_MS
+        int "Ring cushion beyond the I2S DMA (ms)"
+        default 10
+        range 10 40
+        help
+            The playback starts once the ring holds the I2S2 DMA's 20 ms (4 descriptors) plus this
+            cushion, in whole 5 ms blocks, and keeps that level (same clock). The cushion is the margin
+            between audio_hub's blocks and I2S2's: 10 ms leaves at least 5 ms. It adds to the speaker's
+            latency, which monitor_out reports to audio_hub for the presentation time
+            (docs/monitor-out.md "Latency"). Replaces MONITOR_OUT_PREFILL_MS (2026-10-01): its 20 ms
+            were all swallowed by the DMA, so every start ran dry once.
+    config MONITOR_OUT_TASK_PRIORITY
+        int "Playback task priority (core 1)"
+        default 12
+        range 1 22
+        help
+            Above everything on core 1 that can run for long (the net_mcast sender, HUB_MCAST_TASK_PRIO
+            1..10, default 8, and its direct copies; hub_web, hub_ctl), below the Ethernet receive task
+            (15), lwIP's tcpip task (18, on core 1) and the audio task (23, core 0). I2S2's DMA holds 4
+            blocks (20 ms): a playback task kept from running for more than about 15 ms makes the speaker
+            play silent 5 ms blocks (a click each, monitor_out_stats_t.late). Its own work is one 5 ms
+            block copy per 5 ms. Was 4 until 2026-10-08: the kit speaker clicked under the multicast
+            sender (docs/monitor-out.md "Clicks").
+endmenu

@@ -1,0 +1,16 @@
+# Close to the ESP-IDF house style (4 spaces, function braces on their own line).
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 120
+BreakBeforeBraces: Linux
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AlignConsecutiveMacros: AcrossComments
+AlignTrailingComments: true
+PointerAlignment: Right
+SortIncludes: false
+IndentCaseLabels: true
+SpaceAfterCStyleCast: false
+KeepEmptyLinesAtTheStartOfBlocks: false
+MaxEmptyLinesToKeep: 1

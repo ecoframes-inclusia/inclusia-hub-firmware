@@ -1,0 +1,2 @@
+# Bench: exact per-set advertising intervals (Argon's recommendation for 2 x 3): set 0 ext 60-70 ms, PA 65-69 x 1.25 ms; set 1 ext 70-80 ms, PA 73-77 x 1.25 ms.
+CONFIG_AURACAST_TX_BENCH_ADV_PER_SET=y

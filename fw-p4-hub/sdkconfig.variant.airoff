@@ -1,0 +1,5 @@
+# BENCH ONLY (2026-10-27): the airtime guard off, so a forced [multicast] quality (64 / 96 / 128) is what the
+# phone streams get, whatever the access points' multicast rate. For the Lab quality test on a home Wi-Fi
+# (2026-10-27: measure 64/96/128 kbit/s instead of judging by ear). Never in a show image: with 16
+# streams at 128 kbit/s the plan needs about 52 % of the air at 6 Mbit/s (docs/multicast.md "The airtime guard").
+CONFIG_HUB_MCAST_AIRTIME_LIMIT_PCT=100

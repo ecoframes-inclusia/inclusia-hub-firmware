@@ -1,0 +1,2 @@
+# Bench: mono BIS announced as Front Left.
+CONFIG_AURACAST_TX_MONO_AS_FL=y

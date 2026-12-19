@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Hub: network core (hub_net)"
+    config HUB_NET_ENABLE
+        bool "Network core: Ethernet, IP address, name, time (reserved: an empty stub)"
+        default n
+        help
+            Part p4-net: one network core for multicast, the web API
+            and the console. Today net_mcast installs the Ethernet driver itself on its core-1 task;
+            hub_net must not install a second one until the eth-switch train with p4-mcast, and any
+            driver it installs later is installed from a core-1 task. Off by default.
+
+    config HUB_NET_IGMP_QUERIER
+        bool "IGMP querier when the network has none (ADR-0038)"
+        default n
+        help
+            The hub listens for IGMP queries on its Ethernet interface; when it hears none for 255 s it
+            sends IGMPv2 General Queries to 224.0.0.1 every 125 s (the first two 31 s apart), so a switch
+            or router that snoops IGMP without a querier keeps every multicast member (phones, laptops,
+            SAP); one test router dropped them every 6 minutes. A query from a lower address puts it
+            back to listening. Runs inside lwIP's task (no task of its own). net_mcast starts it after
+            the first address. docs/network.md "The IGMP querier". Variant "querier"; off by default
+            until the ADR-0038 bench measurements pass.
+endmenu

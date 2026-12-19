@@ -1,0 +1,2 @@
+# Bench: each version as a stereo pair (FL + FR BIS, same frame).
+CONFIG_AURACAST_TX_STEREO_PAIR=y

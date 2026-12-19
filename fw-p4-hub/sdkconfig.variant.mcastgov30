@@ -1,0 +1,6 @@
+# ADR-0028 I4, the governor's levers on the bench (docs/multicast.md "Bench steps for I4"): with mcastshare, a margin of
+# 30 % of 20 ms, so the four broadcasts with programme audio (about 35-40 % of core 1) are short every second and the
+# hub steps 128 -> 96 -> 64 kbit/s, then (no laptop stand-by) sheds the phone stream with the fewest listeners. Never a
+# show build. Together with mcastshare:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,mcastshare,mcastgov30,rev_lt_v3 build
+CONFIG_HUB_MCAST_LOAD_MARGIN_PCT=30

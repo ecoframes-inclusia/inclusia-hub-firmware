@@ -1,0 +1,160 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Encoder P4 link (hub_enc, p4-enc; docs/p4-enc.md)"
+
+    config HUB_ENC
+        bool "Link to the encoder P4 over SPI (bench variants enc*; off in every show build)"
+        default n
+        help
+            The hub end of the hub <-> encoder link (ADR-0032 P4 B, ADR-0035; contract p4-enc-link,
+            docs/p4-enc.md). hub_app calls hub_enc_start(), which does nothing while this is off. The bench pins
+            borrow the second S31's bus B and link B, so the enc* variants set BOARD_BUS1_* and BOARD_LINK1_* to -1
+            (a pin clash stops the build).
+
+    choice HUB_ENC_MODE
+        prompt "What the link carries"
+        depends on HUB_ENC
+        default HUB_ENC_MODE_WIRE
+        config HUB_ENC_MODE_WIRE
+            bool "Wire test: pattern blocks every 5 ms, ENC_LINK_WIRE counter lines (variant enctest)"
+        config HUB_ENC_MODE_CARD
+            bool "The encoder card: the phone streams' sound to the encoder, its Opus frames to net_mcast (enccard)"
+            help
+                hub_enc registers with net_mcast as the encoder-card source (docs/multicast.md "Encoder-card
+                streams"): every 5 ms block of net_mcast's tap goes to the encoder (16 link channels = streams
+                1..16), its Opus records come back to net_mcast_enc_frames(), and the link's state goes to
+                net_mcast_enc_set_link(); net_mcast adopts the card and falls back to the hub's own encoders
+                (ADR-0035). One ENC_LINK line every HUB_ENC_REPORT_S seconds.
+    endchoice
+
+    config HUB_ENC_SCLK_GPIO
+        int "SCLK (header pin 22; the second S31's bus B BCLK on the bench)"
+        depends on HUB_ENC
+        default 2
+    config HUB_ENC_MOSI_GPIO
+        int "MOSI, hub -> encoder (header pin 20; bus B WS)"
+        depends on HUB_ENC
+        default 3
+    config HUB_ENC_MISO_GPIO
+        int "MISO, encoder -> hub (header pin 17; bus B DATA)"
+        depends on HUB_ENC
+        default 4
+    config HUB_ENC_CS_GPIO
+        int "CS, active low (header pin 25; link B TX; 2.2 k pull-up J9)"
+        depends on HUB_ENC
+        default 32
+    config HUB_ENC_READY_GPIO
+        int "B_READY input, active low (header pin 30; link B RX; 2.2 k pull-up J9)"
+        depends on HUB_ENC
+        default 33
+
+    config HUB_ENC_CHANNELS
+        int "Channels per block (wire test: sets the transaction length L; the card always uses 16)"
+        depends on HUB_ENC
+        range 1 16
+        default 8
+    config HUB_ENC_CLOCK_MHZ
+        int "SCLK in MHz (bench: 20, then 40)"
+        depends on HUB_ENC
+        range 1 40
+        default 20
+    config HUB_ENC_CLOCK_HZ
+        int "SCLK in Hz, overrides the MHz value when not 0 (26666666 = 480 MHz SPLL / 18)"
+        depends on HUB_ENC
+        range 0 40000000
+        default 0
+    config HUB_ENC_INPUT_DELAY_NS
+        int "MISO input delay in ns (the SPI driver refuses a full-duplex clock it cannot sample)"
+        depends on HUB_ENC
+        range 0 100
+        default 0
+    config HUB_ENC_BUDGET_MS
+        int "The card's latency budget given to net_mcast (ms from a frame's last block to its arrival)"
+        depends on HUB_ENC_MODE_CARD
+        range 20 200
+        default 60
+        help
+            net_mcast_enc_source_t.budget_us: every phone stream leaves this much later than without the card (inside
+            T). 60 ms covers the encoder's own limit (a record leaves the encoder at most 40 ms after its frame's last
+            block arrived there) plus the block's way to it; net_mcast's default would be 45.
+    config HUB_ENC_FEED_TASK
+        bool "Pack each block in hub_enc's copier task, not in the audio task"
+        depends on HUB_ENC_MODE_CARD
+        default y
+        help
+            docs/p4-enc.md section 10 "The feed" (2026-10-26, our show-ready plan step 2): net_mcast's tap
+            calls hub_enc in the audio task with every 5 ms block (16 x 240 x 32 bit). On: the audio task writes the
+            slot's header and wakes the copier task (the link task's core, priority HUB_ENC_FEED_PRIORITY), which
+            packs the bytes the wire needs (24 bit, active channels, 11,520 bytes at most) into the slot while the
+            tap's samples are valid. A copy that ends more than 4 ms after the tap call, or after the next tap call,
+            is sent as not clocked (ENC_FEED torn). Off (variant enccpu): the audio task packs it itself. (The
+            AXI-GDMA copy of 2026-10-25 is gone: its cache write-back stayed in the audio task, its PSRAM traffic
+            slowed the other taps and its copies took 0.35 ms on average, up to 2 ms.)
+    config HUB_ENC_FEED_PRIORITY
+        int "Priority of the copier task (above the link task and lwIP: it runs about 0.2 ms a block)"
+        depends on HUB_ENC_FEED_TASK
+        range 1 22
+        default 19
+        help
+            Above HUB_ENC_PRIORITY (the build stops otherwise). The enccard variant sets 22 (2026-10-30, docs/p4-enc.md
+            section 10 "Priorities and the console"): above every task that logs at a film start (TinyUSB 20), whose
+            wait for the console makes a task in the middle of a long log line spin on the UART at that priority.
+    config HUB_ENC_FEED_STATS
+        bool "ENC_FEED line every HUB_ENC_REPORT_S seconds: hub_enc's time in the audio task per block (bench)"
+        depends on HUB_ENC_MODE_CARD
+        default y
+        help
+            Two CPU cycle counter reads per block around hub_enc's tap callback (a few atomics; the card mode is
+            bench only). The line: blocks, the callback's average and slowest time in us, the copier's copies with
+            their average and slowest time (tap call to the copy's end), the audio task's copies, torn and full
+            blocks.
+    config HUB_ENC_BACKLOG_BLOCKS
+        int "Blocks the link may fall behind before the oldest is not clocked (backlog_skip)"
+        depends on HUB_ENC_MODE_CARD
+        range 2 14
+        default 2
+        help
+            docs/p4-enc.md section 10 "The feed" (2026-10-28). The link task takes the published blocks in order;
+            while more than this many are published and not sent, it skips the oldest (not clocked: the encoder
+            encodes that block as silence, one click on every phone stream). Up to it, a late block is still sent
+            (backlog_late in the ENC_LINK line counts those above 2). The audio task may now lag up to 20 ms and then
+            hand over its blocks in a burst (AUDIO_HUB_DMA_BLOCKS 5), while one transaction at 26.67 MHz takes about
+            3.7 ms of each 5 ms block, so a burst of 4-5 blocks needs a limit of 5. Each block sent this late
+            reaches the encoder up to about (limit - 2) x 3.9 ms later than with 2 (the host simulation of the
+            bench's burst at 5: 17.3 ms after the tap call instead of 3.9), inside the card's budget
+            (HUB_ENC_BUDGET_MS 60; lat_ms max per window was 40-46 ms on 2026-10-28: check over_budget 0). The encoder
+            needs no change (its limits count blocks from a frame's arrival). Must be at most
+            HUB_ENC_FEED_SLOTS - 2 (the build stops otherwise). 2 = the rule until 2026-10-28.
+    config HUB_ENC_FEED_SLOTS
+        int "Block slots between the audio task and the link task (4, 8 or 16)"
+        depends on HUB_ENC_MODE_CARD
+        range 4 16
+        default 4
+        help
+            Published blocks waiting for the link (hub_enc_feed.h): at least HUB_ENC_BACKLOG_BLOCKS + 2 (the audio
+            task can publish while the link task clocks one) and a power of two (the build stops otherwise). Each
+            slot costs 11,520 bytes of PSRAM (the block in wire format; internal RAM only if PSRAM is short) and
+            about 60 bytes of internal RAM (the slot header and its feed state). 8 slots = 92,160 B PSRAM.
+    config HUB_ENC_REPORT_S
+        int "Seconds between ENC_LINK_WIRE / ENC_LINK lines"
+        depends on HUB_ENC
+        range 1 600
+        default 10
+    config HUB_ENC_CORE
+        int "Core of the link task"
+        depends on HUB_ENC
+        range 0 1
+        default 0
+    config HUB_ENC_PRIORITY
+        int "Priority of the link task"
+        depends on HUB_ENC
+        range 1 21
+        default 5
+        help
+            The enccard variant sets 21 (12 until 2026-10-30): above TinyUSB (20), lwIP (18) and the Ethernet receive
+            task (15), so that a console wait of theirs, which lends its priority to a task printing a long line on
+            this core, no longer stops the link for that line (50-90 ms at 115200 baud; docs/p4-enc.md section 10
+            "Priorities and the console"). The link task blocks in each SPI transaction and never logs; its own CPU
+            work is about 0.5-1 ms a block (a 100 us settle wait, B_READY polled up to 500 us only when it is late).
+
+endmenu

@@ -1,0 +1,2 @@
+# Bench: Appearance AD 0x0885 (Broadcast Audio Source) in the extended advertising.
+CONFIG_AURACAST_TX_BENCH_APPEARANCE=y

@@ -1,0 +1,17 @@
+# Bench only (s31-app 2026-11-03, docs/research/s31-app-btlog.md): the BLE controller log for Espressif issue
+# esp-idf#19312. Dump-only: the controller keeps its log in RAM and prints it on the console at a controller
+# assert (before "bt assertion id"), so the serial capture must run for the whole soak (921600 with console921).
+# Costs about 9 KB of heap (log buffers) plus a few KB of code (part in IRAM); nothing is printed while on air.
+# Never in a show image.
+CONFIG_BT_LE_CONTROLLER_LOG_ENABLED=y
+CONFIG_BT_LE_CTRL_LEGACY_LOG_MODE_ENABLED=y
+CONFIG_BT_LE_CONTROLLER_LOG_CTRL_ENABLED=y
+CONFIG_BT_LE_CONTROLLER_LOG_HCI_ENABLED=y
+CONFIG_BT_LE_CONTROLLER_LOG_DUMP_ONLY=y
+CONFIG_BT_LE_LOG_CTRL_BUF1_SIZE=4096
+CONFIG_BT_LE_LOG_CTRL_BUF2_SIZE=1024
+CONFIG_BT_LE_LOG_HCI_BUF_SIZE=4096
+CONFIG_BT_LE_CONTROLLER_LOG_OUTPUT_LEVEL=1
+CONFIG_BT_LE_CONTROLLER_LOG_MOD_OUTPUT_SWITCH=0xFFFFFFFF
+# CONFIG_BT_LE_CONTROLLER_LOG_WRAP_PANIC_HANDLER_ENABLE is not set
+# CONFIG_BT_LE_CONTROLLER_LOG_TASK_WDT_USER_HANDLER_ENABLE is not set

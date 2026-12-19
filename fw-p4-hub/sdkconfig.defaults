@@ -1,0 +1,53 @@
+# fw-p4-hub — every configuration change goes here (study p.31: nothing only in menuconfig).
+CONFIG_IDF_TARGET="esp32p4"
+
+# ---- Chip revision (study p.21). Default: v3.0 or newer. Older modules: -Variant rev_lt_v3 ----
+CONFIG_ESP32P4_REV_MIN_300=y
+
+# ---- Flash / PSRAM / partitions / OTA with rollback ----
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_SPEED_200M=y
+# Statics marked EXT_RAM_BSS_ATTR go to PSRAM instead of internal RAM (hub_app's profiles and stats; internal
+# DMA-capable RAM ran short on the 16-channel build, bench 2026-10-07). Unmarked .bss stays internal.
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
+
+# ---- Performance / real time ----
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=5
+CONFIG_ESP_BROWNOUT_DET=y
+
+# ---- Networking on core 1 (study p.34: core 0 stays for USB, I2S, UART) ----
+CONFIG_LWIP_TCPIP_TASK_AFFINITY_CPU1=y
+# Sockets: hub_web's server takes 5 + 3 and net_mcast 2 (multicast, and the direct-copies port of
+# ADR-0014), all 10 of lwIP's default; 16 leaves room for hub_net (SNTP, mDNS). Memory follows the
+# sockets in use, not this limit. (lwIP's ARP table is sized by net_mcast's CMakeLists.txt.)
+CONFIG_LWIP_MAX_SOCKETS=16
+# hub_web: no ESP_HTTP_SERVER_EVENT (nothing in the hub registers for it). With it on, every request posts to
+# the default event loop with a 2 s timeout, and with that loop starved on a busy core 0 each post waited 2 s
+# ("Failed to post esp_http_server event: ESP_ERR_TIMEOUT" x3 = the player's 6 s without answers; ADR-0028,
+# docs/research/p4-audio-stall-2026-10-08.md finding 4).
+CONFIG_HTTPD_ENABLE_EVENTS=n
+# Ethernet send queue: 30 frames (the driver's maximum; its default is 10). Direct copies to phones
+# (ADR-0014) can be turned on in any build with the multicast (control.ini [direct]), and they go out in
+# one batch per packet (CONFIG_HUB_MCAST_DIRECT_BATCH, the default), faster than the 100 Mbit/s wire
+# takes them. The bench's load test that set the cap to 250 (2026-09-30) ran with 30 (p4-mcast's
+# mcastbatch); 10 was never measured with it. Cost: 20 more buffers of CONFIG_ETH_DMA_BUFFER_SIZE (512)
+# plus a 32-byte descriptor each = about 11 KB of internal DMA-capable RAM, allocated once when the
+# multicast installs the Ethernet driver (nothing in a build without CONFIG_HUB_MULTICAST).
+CONFIG_ETH_DMA_TX_BUFFER_NUM=30
+
+# ---- Touchscreen UI (components/hub_ui, LVGL 9) ----
+CONFIG_LV_FONT_MONTSERRAT_20=y
+CONFIG_LV_FONT_MONTSERRAT_28=y
+CONFIG_LV_FONT_MONTSERRAT_40=y
+CONFIG_LV_MEM_SIZE=131072
+CONFIG_LV_BUILD_EXAMPLES=n
+
+# ---- USB sound card (components/usb_audio) ----
+CONFIG_HUB_USB_CHANNELS=4
+CONFIG_HUB_USB_TARGET_MS=8

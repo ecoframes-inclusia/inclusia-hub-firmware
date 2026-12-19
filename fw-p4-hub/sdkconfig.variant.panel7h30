@@ -1,0 +1,5 @@
+# On top of panel7h: the (H) panel scanned out at 30 Hz instead of 60 (pixel clock 40 MHz), half the PSRAM the
+# panel reads (55 MB/s instead of 110). For test C if the show measures worse with the screen on; the panel must
+# be seen to accept it (no flicker, no black screen) first.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h30 build
+CONFIG_HUB_UI_DPI_CLOCK_MHZ=40

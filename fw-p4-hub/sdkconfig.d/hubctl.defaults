@@ -1,0 +1,7 @@
+# hubctl (docs/hubctl.md): the P4's USB Serial/JTAG port ("USB1.1 Type-C", H2) is the laptop cable.
+# The log stays on the UART console (CH343P "Type-C UART", H1) only: no secondary log output on
+# USB Serial/JTAG, which would mix log lines into the cable's JSON answers. The port itself stays on
+# (it also flashes and debugs the board).
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG=n
+CONFIG_USJ_ENABLE_USB_SERIAL_JTAG=y

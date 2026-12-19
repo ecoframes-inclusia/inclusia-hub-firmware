@@ -1,0 +1,8 @@
+# Show image (2026-10-26): the S31's log console (UART0, the CoreBoard's USB-serial) at
+# 921,600 baud instead of 115,200, so the boot and crash output after a reboot costs ~8x less time on air.
+# The control link to the hub is UART1 (BOARD_LINK_UART_PORT) and does not change. The ROM's first boot lines stay
+# at 115,200 (they look garbled at the new speed). Every console capture must use 921600 (bench tools).
+# The custom choice keeps UART0 on its default pins (TX/RX -1).
+CONFIG_ESP_CONSOLE_UART_CUSTOM=y
+CONFIG_ESP_CONSOLE_UART_CUSTOM_NUM_0=y
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=921600

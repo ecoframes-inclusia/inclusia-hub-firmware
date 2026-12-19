@@ -1,0 +1,6 @@
+# Bench TEST: the phone streams at 128 kbit/s CBR instead of 64 (our "quality by the number of streams";
+# our research 2026-10-06: each +16 kbit/s buys about 2-2.5 dB noise-to-mask on music, more than complexity 5
+# does at 64, for a CPU cost of about 1.15-1.35x the 64 kbit/s encode). Never a show build until the bench has
+# measured it (enc us max, over 0, the offset line) and we have listened. With the kit's bench build:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,mcastbr128,rev_lt_v3 build
+CONFIG_HUB_MCAST_BITRATE=128000

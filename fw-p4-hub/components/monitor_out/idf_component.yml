@@ -1,0 +1,6 @@
+## ES8311 driver. Range instead of a single version: the Waveshare BSP (waveshare/esp32_p4_platform
+## 2.0.1, possibly used by the UI) requires ~1.5; without it this resolves to 1.6.2. The API we use
+## (es8311_codec_new, i2c bus_handle, i2s clk_src) exists in both; 1.5.11 is the first that builds
+## on IDF master. The exact resolved version is locked in fw-p4-hub/dependencies.lock.
+dependencies:
+  espressif/esp_codec_dev: ">=1.5.11,<1.7.0"

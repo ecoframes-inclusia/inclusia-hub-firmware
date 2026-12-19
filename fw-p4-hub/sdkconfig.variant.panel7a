@@ -1,0 +1,28 @@
+# Our hub kit touchscreen as found on the bench 2026-11-01: Waveshare 7-DSI-TOUCH-A, 720x1280 portrait
+# (ILI9881C, Goodix touch reporting 720x1280), the UI drawn 1280x720 and rotated 90 degrees (docs/ui.md "The 7-inch
+# panel"). panel7h drove it as the 7inch DSI LCD (H) and showed plain blue. Default OFF, never in the show line
+# before new-boards test C passes.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7a build
+# Upside down (the picture and the touch turned 180 degrees): add panel7a270.
+# Test C (the show line with its noui replaced by panel7a, at the same place):
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,mcastlaptop,panel7a,mcastshare,mcastbr128,mcastopusc1,s31tdm,dmacushion,enccard,encbacklog,usbringcpu,lwippsram,mcastreports,mcastcaptions,rev_lt_v3 build
+CONFIG_HUB_UI=y
+CONFIG_HUB_UI_PANEL_7INCH=y
+# The screen's guardrails as in panel7h: LVGL's pool, the UI's statics and the LVGL stack in PSRAM (internal RAM
+# is the hub's DMA-capable RAM), at most 20 frames a second. Partial refresh (80-line buffers in PSRAM), LVGL on
+# core 1 at priority 3. The rotation and the copy into the frame buffer run in the LVGL task.
+CONFIG_HUB_UI_LVGL_PSRAM=y
+CONFIG_HUB_UI_TASK_STACK_PSRAM=y
+CONFIG_LV_DEF_REFR_PERIOD=50
+# Internal DMA-capable RAM (the screen may cost about 2 KB of it; the bench measured about 11.7 KB on 2026-11-01):
+# the CPU copies into the frame buffer instead of the 2D-DMA (its transaction pool and descriptors are internal),
+# and the DSI interrupt handler runs from flash, which lets the DSI driver objects leave internal RAM
+# (LCD_DSI_OBJ_FORCE_INTERNAL is selected only by the handler in IRAM; the DSI ISR is not cache-safe anyway).
+# The boot line "screen DMA-capable RAM by step" names what is left.
+# The screen starts 10 s after the hub, after the hub's own start (where its lowest free DMA-capable RAM is
+# reached), and its step line then counts the screen alone (the 1.1 s power-up no longer collects the hub's boot).
+CONFIG_HUB_UI_START_DELAY_MS=10000
+# CONFIG_HUB_UI_DPI_DMA2D is not set
+# CONFIG_LCD_DSI_ISR_HANDLER_IN_IRAM is not set
+# The audio path stays in internal RAM as on the headless show line (its default turns off with the UI on).
+CONFIG_AUDIO_HUB_HOT_IRAM=y

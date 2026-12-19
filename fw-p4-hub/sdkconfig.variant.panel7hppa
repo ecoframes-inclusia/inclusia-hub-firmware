@@ -1,0 +1,18 @@
+# On top of the (H) UI variants: LVGL's PPA renderer (LVGL 9.6 src/draw/espressif/ppa) draws the opaque fills without
+# radius or gradient (page backgrounds, bars) and simple images (unscaled, unrotated, opaque) on the P4's Pixel
+# Processing Accelerator instead of the CPU, for faster page switches (bench 2026-11-01: a page switch seen painted).
+# The PPA clients add a little internal DMA RAM (their descriptors); the "screen DMA-capable RAM by step" line shows it.
+# BENCH ONLY, not in the show set (2026-11-01): it costs 1.5 KB of internal DMA RAM, whole-row cache work per
+# job, and its bursts compete with the frame-buffer fetch (lvgl#9590); bench 20:05 showed no speed-up.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h888,panel7h60,panel7hppa build   (direct mode + vsync, no 2fb)
+CONFIG_LV_USE_PPA=y
+CONFIG_LV_USE_PPA_IMG=y
+# LVGL's PPA unit needs its draw buffers aligned to the data cache line (lv_draw_ppa_private.h #error; bench build
+# 2026-11-01 19:12): CONFIG_CACHE_L2_CACHE_LINE_SIZE is 64 on the hub. The DPI frame buffers (the draw buffers with
+# panel7h2fb) are allocated with the 2D-DMA's alignment, and a 1280-pixel row is 2560 or 3840 bytes = 40 or 60 lines.
+CONFIG_LV_DRAW_BUF_ALIGN=64
+# Bench 2026-11-01 19:40 (c3fe1cc7, with panel7h2fb): 48 frame-buffer underruns in 23 s at redraws; without the PPA
+# (0d7c3921, direct mode) none. The PPA fills at DMA speed into the frame buffer the DSI bridge reads: shorter bursts
+# (32 instead of 128 bytes) leave the bridge more turns on the PSRAM bus. Its clients cost about 1.5 KB of internal
+# DMA-capable RAM (bench step "LVGL port" 1820 instead of 356 B).
+CONFIG_LV_PPA_BURST_LENGTH_32=y

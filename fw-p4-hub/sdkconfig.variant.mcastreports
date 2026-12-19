@@ -1,0 +1,8 @@
+# Bench build with the phones' reports ON (ADR-0034; docs/multicast.md "Reports from the phones: the hub's side").
+# Together with image A's line (the kit's image since 2026-10-12):
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,mcastlaptop,noui,mcastshare,mcastbr128,mcastopusc1,mcastreports,rev_lt_v3 build
+# Every SDP then carries a=x-report:5000, the hub takes the listener app's REPORTs on UDP 5000 (copies on or off),
+# keeps up to 500 phones in PSRAM (31 KB) and logs "listeners:" lines (per-stream totals, no ids) every 60 s and at
+# the end of a film; GET /api/v1/listeners answers once p4-ctl's side is in. In the show image's line after the bench
+# steps of docs/multicast.md 'Into the show build' pass (decision 2026-10-26).
+CONFIG_HUB_MCAST_REPORTS=y

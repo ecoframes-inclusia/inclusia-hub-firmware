@@ -1,0 +1,4 @@
+# The web pages in the firmware, one file per line, relative to this folder. Every file is gzip-compressed: hub_web
+# serves <name>.gz at /<name>, and index.html also at /. index.html.gz is made from index.html:
+#   gzip -9 -n -k index.html
+index.html.gz

@@ -1,0 +1,39 @@
+Inclusia Hub firmware
+Copyright 2026 EcoFrames non-profit organisation and contributors
+
+Based on Inclusia Hub by EcoFrames non-profit organisation, https://github.com/ecoframes-inclusia
+
+This product is licensed under the Apache License, Version 2.0 (file LICENSE). It includes software and fonts from other
+projects. Their files keep their own notices; this list says where they are.
+
+In this repository
+------------------
+liblc3 1.1.3 (commit 8e1e722c), Copyright Google LLC, Apache-2.0
+    fw-s31-tx/components/tx_audio/liblc3/  (README.auracast.md there lists what was left out)
+
+usb_device_uac 1.3.1, Copyright 2023-2026 Espressif Systems (Shanghai) CO LTD, Apache-2.0, with USB audio descriptors
+from TinyUSB examples, Copyright 2019 Ha Thach (tinyusb.org), Copyright 2020 Jerzy Kasenbreg, MIT
+    changed, in fw-p4-hub/components/usb_audio/  (usb_audio.c, include/usb_audio.h, tusb/)
+
+ESP-IDF examples broadcast_sink, broadcast_source and scan, Copyright 2021-2022 Nordic Semiconductor ASA,
+Copyright 2026 Espressif Systems (Shanghai) CO LTD, Apache-2.0
+    changed, in fw-s31-tx/components/broadcast/bcast.c and fw-s31-monitor/components/monitor/mon_bt.c, mon_gap.c
+
+esp_lcd_ili9881c 2.0.0 (Waveshare), Copyright 2024 Espressif Systems (Shanghai) CO LTD, Apache-2.0
+    its table of display start-up commands, in fw-p4-hub/components/hub_ui/ui_display.c
+
+Unity 2.7.0, Copyright 2007-26 Mike Karlesky, Mark VanderVoord, Greg Williams, MIT
+    tests/host/unity/
+
+Noto Sans, Copyright The Noto Project Authors, and Manrope, Copyright The Manrope Project Authors, SIL Open Font
+License 1.1; Material Symbols, Copyright Google LLC, Apache-2.0
+    converted to bitmaps with lv_font_conv, in fw-p4-hub/components/hub_ui/fonts/  (README.md, OFL.txt, OFL-Manrope.txt)
+
+Downloaded by the build (not in this repository)
+------------------------------------------------
+ESP-IDF and its components, Apache-2.0 and others; LVGL, MIT; TinyUSB, MIT; esp_lvgl_port, esp_codec_dev, ip101,
+i2c_bus, cmake_utilities, esp_lcd_touch, esp_lcd_touch_gt911 and display drivers, Apache-2.0.
+
+esp_audio_codec, esp_asrc, esp_audio_effects and gmf_fft come under Espressif's modified MIT licence: they may be used
+only on Espressif chips. A firmware image built from this repository contains them, so the same limit applies to it.
+Read the licence of each component in managed_components/ before you distribute an image.

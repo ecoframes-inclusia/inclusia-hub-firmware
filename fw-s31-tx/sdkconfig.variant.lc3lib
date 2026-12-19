@@ -1,0 +1,2 @@
+# S31 bench (with tdmin): liblc3 for the core-1 encoders too, to compare its time per frame with esp_audio_codec's.
+CONFIG_AURACAST_TX_TDM_LIBLC3_ALL=y

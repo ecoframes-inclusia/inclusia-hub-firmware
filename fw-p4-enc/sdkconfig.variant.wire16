@@ -1,0 +1,2 @@
+# Wire test master: 16 channels (L = 11572 bytes; 4.63 ms at 20 MHz). After wiremaster.
+CONFIG_ENC_WIRE_CHANNELS=16

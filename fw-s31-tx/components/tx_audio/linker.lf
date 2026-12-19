@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+# S31 bench (2026-10-22, Kconfig AURACAST_TX_BENCH_LC3_IRAM in this component, docs/research/s31-audio-encmax.md):
+# the LC3 encoder's code from internal RAM instead of flash. The S31 has a 16 KB L1 instruction cache and the
+# encoder's linked code is about 67 KB (esp_audio_codec 2.6.2, the same objects in the esp32s31 and esp32s31_esp_c
+# libraries), so every frame streams most of it from flash again; image A measured about the same time per frame
+# at 24 kHz (2.2 ms) as at 48 kHz (2.4 ms), which points at that fixed cost. Text only (noflash_text): the
+# 49.6 KB constant table lc3_constant_fx stays in flash (data cache). HOT: the MDCT, the "hotspots" object and the
+# small assembly kernels, about 26 KB; ALL: every LC3 encoder object, about 67 KB, for an image with little
+# else in RAM. Internal RAM is shared with the heap: the 5 s heap line shows what is left. Not mappable by name
+# (ldgen refuses a name that matches both a .S and a .c object): lc3_cal_nf_seed, lc3_sns_enc_band_energy, under
+# 1 KB together. Off (the default, every show build): everything stays in flash.
+
+[mapping:tx_bench_lc3_iram]
+archive: libesp_audio_codec.a
+entries:
+    if AURACAST_TX_BENCH_LC3_IRAM_HOT = y || AURACAST_TX_BENCH_LC3_IRAM_ALL = y:
+        lc3_mdct (noflash_text)
+        lc3_mdct_base (noflash_text)
+        lc3_hotspots (noflash_text)
+        lc3_fft_bf2 (noflash_text)
+        lc3_fft_bf5 (noflash_text)
+        lc3_mdct_pre_fft (noflash_text)
+        lc3_mdct_post_fft (noflash_text)
+        lc3_mdct_windows_16 (noflash_text)
+        lc3_find_max (noflash_text)
+        lc3_find_max_val (noflash_text)
+        lc3_loop_shift (noflash_text)
+        lc3_rsp_dot16_32 (noflash_text)
+        lc3_rsp_downsample_6_4 (noflash_text)
+        lc3_rsp_max_abs16 (noflash_text)
+        lc3_rsp_resample_12k8 (noflash_text)
+        lc3_rsp_shift16 (noflash_text)
+        lc3_tns_corr16_64 (noflash_text)
+    if AURACAST_TX_BENCH_LC3_IRAM_ALL = y:
+        lc3_res_ari_bit (noflash_text)
+        lc3_tns_enc_fx (noflash_text)
+        lc3_sns_enc_fx (noflash_text)
+        lc3_sns_enc_smooth (noflash_text)
+        lc3_ltpf (noflash_text)
+        lc3_enc (noflash_text)
+        lc3_rsp_128_fx (noflash_text)
+        lc3_util (noflash_text)
+        lc3_dct2 (noflash_text)
+        lc3_band_detector_fx (noflash_text)
+        lc3_band_detector_find_nyquest (noflash_text)
+        lc3_global_gain (noflash_text)
+        lc3_global_gain_opt (noflash_text)
+        lc3_attack_detector_fx (noflash_text)
+        lc3_attack_detector_hp_filter (noflash_text)
+        lc3_nf_quant_gain (noflash_text)
+        lc3_mem (noflash_text)
+        esp_lc3_enc (noflash_text)

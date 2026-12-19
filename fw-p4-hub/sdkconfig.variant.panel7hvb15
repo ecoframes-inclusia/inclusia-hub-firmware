@@ -1,0 +1,6 @@
+# On top of panel7h,panel7h888,panel7h60 (after them): 60 MHz with the vertical blanking stretched to 966 + 967 lines:
+# 15 Hz, about 41 MB/s of PSRAM scan-out in RGB888. Each porch stays within the bridge's 10-bit limit (1023). Must be
+# seen to work on the panel (flicker, black screen).
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h888,panel7h60,panel7hvb15 build
+CONFIG_HUB_UI_7H_VBP=966
+CONFIG_HUB_UI_7H_VFP=967

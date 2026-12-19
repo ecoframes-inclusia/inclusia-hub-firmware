@@ -1,0 +1,2 @@
+# S31 bench (with tdmbench): the hot part of the LC3 encoder's code (MDCT, hotspots, assembly kernels, about 26 KB) in internal RAM instead of flash (tx_audio linker.lf; research s31-audio-encmax.md).
+CONFIG_AURACAST_TX_BENCH_LC3_IRAM_HOT=y

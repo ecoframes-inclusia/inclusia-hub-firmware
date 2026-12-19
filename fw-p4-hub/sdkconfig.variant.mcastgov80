@@ -1,0 +1,6 @@
+# Core 1 first on the bench (2026-10-10, docs/multicast.md "Core 1 first"): with mcastshare, the governor's margin at
+# 80 % of 20 ms instead of 70 %, so four streams at 128 kbit/s on the 16-channel image (core 1 alone about 14.1 ms, 71 %,
+# our bench of 2026-10-10 04:35) stay on core 1 and the core-0 helper is not used: the A/B against the default
+# margin, where that cycle is 73 us over and core 0 takes one encode. Never a show build. Together with mcastshare:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,mcastlaptop,noui,mcastshare,mcastbr128,mcastopusc1,mcastgov80,rev_lt_v3 build
+CONFIG_HUB_MCAST_LOAD_MARGIN_PCT=80

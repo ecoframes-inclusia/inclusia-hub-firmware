@@ -1,0 +1,5 @@
+# The encoder card with every block packed in the audio task (p4-enc, 2026-10-25; BENCH ONLY): the "before" image of
+# the feed comparison (docs/p4-enc.md section 10 "The feed"). Add it AFTER enccard:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,...,s31tdm,enccard,enccpu,rev_lt_v3 build
+# The ENC_FEED line then shows the callback's CPU time with the copy inside (mode=cpu).
+CONFIG_HUB_ENC_FEED_TASK=n

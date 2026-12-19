@@ -1,0 +1,19 @@
+# Pinned toolchain versions for the whole project (study p.31: one ESP-IDF commit for everything).
+# Bump deliberately: update here, rebuild all firmware, re-run host + hardware tests, log in docs/status.md.
+# Component versions are pinned per firmware in <project>/dependencies.lock.
+
+# ESP-IDF master, 2026-09-23 ("Merge branch 'bugfix/fix_btc_pan_redefinition'").
+# Chosen because the #18946 fix (controller crash with 3 BIS) and the BIS TX power work landed on master.
+ESP_IDF_COMMIT=188e3e55bb20505b5fa9dc49ee390bf42c58b4ee
+ESP_IDF_BRANCH=master
+# Tracked for comparison only:
+ESP_IDF_COMPARE_BRANCH=release/v6.1
+
+# Toolchains installed by ESP-IDF for this commit (tools/tools.json)
+RISCV_GCC=esp-16.1.0_20260609
+CMAKE=4.0.3
+OPENOCD=v0.12.0-esp32-20260831
+
+# Host toolchain for tests/host on Windows
+W64DEVKIT=2.10.0
+UNITY=v2.7.0

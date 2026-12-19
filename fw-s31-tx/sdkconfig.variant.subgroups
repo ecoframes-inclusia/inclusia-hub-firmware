@@ -1,0 +1,9 @@
+# Variant A (ADR-0002): one broadcast, one BIG, four subgroups (INT/EL/AD/KIDS) on a single board.
+# Used in the Phase-0 receiver test to see whether phones/headphones can pick a subgroup.
+CONFIG_AURACAST_TX_LAYOUT_SEPARATE_BIGS=n
+CONFIG_AURACAST_TX_LAYOUT_SUBGROUPS=y
+CONFIG_AURACAST_TX_SUBGROUP_SLOTS=4
+# Receiver test (2026-10-22): four different languages (eng/ell/deu/fra) and numbered
+# Program_Info per subgroup, whatever tx_app or the P4 set. Remove this line before subgroups
+# ever carries a show.
+CONFIG_AURACAST_TX_BENCH_SUBGROUP_LABELS=y

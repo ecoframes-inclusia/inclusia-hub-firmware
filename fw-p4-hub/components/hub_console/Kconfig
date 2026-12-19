@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Hub: laptop cable console (hub_console)"
+    config HUB_CONSOLE_ENABLE
+        bool "Operator control from a laptop over USB (the USB Serial/JTAG port)"
+        default n
+        help
+            The laptop cable of docs/control-api.md and docs/hubctl.md: the P4's USB Serial/JTAG port
+            (the kit's "USB1.1 Type-C", H2) takes one request per line and answers each with one JSON
+            line; every action goes through hub_ctl. tools/hubctl is the laptop's side (CLI and
+            `hubctl serve` for the operator app). The log stays on the UART console ("Type-C UART",
+            H1): sdkconfig.d/hubctl.defaults turns the secondary log console on USB Serial/JTAG off.
+            Decision U4 / ADR 0006 (accepted): the cable is the first remote control path.
+            Off by default until the bench has run it (docs/hubctl.md "Bench").
+endmenu

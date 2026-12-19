@@ -1,0 +1,8 @@
+# Bench TEST of Opus RESTRICTED_LOWDELAY on the phone streams (docs/multicast.md "Encoder budget for sixteen
+# streams"): CELT only, as the AUDIO application already codes 64 kbit/s, without the 4 ms AUDIO keeps for SILK:
+# the lookahead is 2.5 ms instead of 6.5, so the send offset O drops by 4 ms (the "offset:" line, nominal 28.0 ms
+# with the defaults) and P = T - O grows by 4 ms. Same cost and quality on the PC. With the kit's bench build,
+# alone or after mcastenc16:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,mcastlowdelay,rev_lt_v3 build
+# Never a show build until bench test 1 and a phone test pass; the Kconfig default stays off until then.
+CONFIG_HUB_MCAST_OPUS_LOWDELAY=y

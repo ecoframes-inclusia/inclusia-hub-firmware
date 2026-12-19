@@ -1,0 +1,6 @@
+# fw-p4-panelwire defaults: T1 on GPIO6 and GPIO36, ESP32-P4 rev 3.x (the kits with chip v1.3: add -Variant rev_lt_v3).
+CONFIG_IDF_TARGET="esp32p4"
+CONFIG_ESP32P4_REV_MIN_300=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_BROWNOUT_DET=y

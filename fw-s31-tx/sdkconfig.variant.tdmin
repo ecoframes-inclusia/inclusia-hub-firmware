@@ -1,0 +1,4 @@
+# S31 bench (s31-audio, never a default): the show path takes the film live from the P4's TDM bus A (4 x 32-bit slots, 24 bits, BCLK 6.144 MHz on GPIO 38/39/40) with the ADR-0004 drift correction and one LC3 encoder per on-air slot at the broadcast's rate; names, languages, start/stop from the P4 over the link (docs/runbooks/s31-audio-tdmin.md).
+CONFIG_AURACAST_TX_TDM_IN=y
+# The live input from the P4 at boot (tx_app's I2S choice = the TDM bus in this variant); the P4 can still switch it with SET_INPUT outside show mode.
+CONFIG_AURACAST_TX_INPUT_I2S=y

@@ -1,0 +1,16 @@
+# Bench LOAD test of the direct copies (ADR-0014 "Capacity"; bench): up to 400 copies, 255 of them to one laptop
+# address (sap_listen --direct 239.255.10.1:5004 --direct-count 250; more with a second sap_listen bound to a
+# second laptop address, --iface). Self-contained: direct copies on, 400 copies, 255 per address. With mcast:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastload,rev_lt_v3 build
+# Never a show build: one address may take every copy. The stats line "direct: ..." shows the copies, the
+# send errors and the time to send them per 20 ms.
+CONFIG_HUB_MCAST_DIRECT=y
+CONFIG_HUB_MCAST_DIRECT_MAX_COPIES=400
+CONFIG_HUB_MCAST_DIRECT_PER_ADDRESS=255
+# One laptop address must be allowed to renew 255 copies (128 messages/s; the show's limit of 5 kept only
+# 12-18 alive on the kit, measurements/direct-2026-09-30.md): as many as all phones together may send.
+CONFIG_HUB_MCAST_DIRECT_RATE_SOURCE=500
+# The direct port's receive queue (lwIP's default: 6 messages) with room for the load test's renewals while
+# the sender is busy sending hundreds of copies. Shows keep the default.
+CONFIG_LWIP_UDP_RECVMBOX_SIZE=32
+CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=64

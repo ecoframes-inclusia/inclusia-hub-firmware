@@ -1,0 +1,256 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Hub: USB sound card"
+    config HUB_USB_CHANNELS
+        int "USB audio channels: 4 (default), 8, or 16 (HUB_USB_CARD16 only)"
+        default 4
+        range 2 16
+        help
+            4 = four mono versions INT/EL/AD/KIDS in the quad layout FL FR BL BR (study pp.4-5).
+            8 = four stereo pairs USB 1+2, 3+4, 5+6, 7+8 in the 7.1 layout FL FR FC LFE BL BR SL SR
+                (ADR-0009; docs/research/p4-usb-8ch.md). Build: tools\idf.ps1 fw-p4-hub -Variant usb8
+                (or usbauto, the kit's show build: the same card since ADR-0021 dropped H2).
+            16 = the 24-bit card of ADR-0020 (HUB_USB_CARD16, variants usb16x24 and usb16), and only with it.
+            2 = stereo FL FR, bench only. Other values do not build.
+            48 kHz; 16-bit except the 16-channel card (24-bit).
+    config HUB_USB_CARD16
+        bool "16 channels x 24 bit, one packet per 250 us (ADR-0020)"
+        depends on IDF_TARGET_ESP32P4
+        default n
+        help
+            Bench only: variant usb16x24 (bench experiment 2, passed 2026-10-05) and variant usb16 (the
+            show-grade card, HUB_USB_CARD16_RING; ADR-0020 point 1, docs/research/usb_device_uac.md sections
+            7.6 and 7.7, runbook p4-usb-h4.md sections 17 and 18). One UAC2 High-Speed card
+            "Inclusia Hub 16ch" (303A:8206): 16 channels, 24-bit samples in 4-byte subslots, 48 kHz, bmChannelConfig 0x0000FFFF
+            (FL FR FC LFE BL BR FLC FRC BC SL SR TC TFL TFC TFR TBL), the data endpoint at bInterval 2
+            (a packet every 250 us: 12 frames, 13 at most = 832 B), the asynchronous feedback as the 1 ms
+            card has it (every microframe, 16.16 samples per data packet = 12.0) and its parity lock.
+            Needs HUB_USB_CHANNELS=16. Windows plays more than 8 channels in WASAPI exclusive mode only
+            (mpv: the patched build of app-player/tools/mpv16). Two reads: usb_audio_read_s32() hands over
+            all 16 channels x 24 bits (MSB-justified in 32 bit; audio_hub's wide path, AUDIO_HUB_WIDE16);
+            usb_audio_read() and usb_audio_channels() stay 8 channels x 16 bit (USB 1-8, the top 16 bits)
+            for the hub without the wide path. TinyUSB's FIFO holds at most 32 KB = 10.7 ms of this card,
+            so HUB_USB_TARGET_MS must be 4 or less unless HUB_USB_CARD16_RING holds the input.
+    config HUB_USB_CARD16_RING
+        bool "16-channel card: a 48 ms input ring in PSRAM behind TinyUSB's FIFO (the show card's cushion)"
+        depends on HUB_USB_CARD16
+        default n
+        help
+            Variant usb16 (the show-grade 16-channel card, bench until it passes; runbook p4-usb-h4.md
+            section 18). The audio task moves every frame TinyUSB has received into a 48 ms ring in PSRAM
+            (147 KB) at each read (usb_ring.h), so TinyUSB's 10.7 ms FIFO holds only what arrived since the
+            last block and the input cushion of the show builds (HUB_USB_TARGET_MS=16, audio_hub's catch-up
+            trim and feedback boost) fits. The "FIFO near full" count of the USB in line counts the ring too.
+            Without PSRAM for it the card does not start (logged).
+    config HUB_USB_RING_DMA
+        bool "16-channel card: the input ring filled and read by GDMA copies, not through the L2 cache"
+        depends on HUB_USB_CARD16_RING
+        default y if AUDIO_HUB_HOT_IRAM
+        default n
+        help
+            core16 (2026-10-10, docs/research/usb_device_uac.md section 7.9): the ring above is about 30 KB of
+            PSRAM traffic per 5 ms block (15 KB in from TinyUSB's FIFO, 15 KB out to the audio task), the
+            largest PSRAM stream on core 0. Through the CPU it passes the 128 KB L2 cache that both cores
+            share and evicts the phone encoders' code and state. With this option the moves are esp_async_memcpy
+            copies on an AXI GDMA channel, which reach PSRAM past the cache (ESP-IDF does the cache write-back
+            and invalidation of each copy's ends); the audio task waits for each move. Copies under 512 bytes
+            stay on the CPU. Without a free GDMA channel, or if a copy does not finish within 20 ms, the
+            CPU copies as before (logged). On by default where AUDIO_HUB_HOT_IRAM is (the headless 16-channel
+            build); variant usbringcpu turns it off for an A/B on the bench. About 1 KB of internal RAM
+            (measured at the start and logged).
+    config HUB_USB_LAYOUT_WIDE
+        bool "8 channels as 7.1 wide (FL FR FC LFE BL BR FLC FRC): H4 macOS experiment"
+        depends on HUB_USB_CHANNELS = 8
+        default n
+        help
+            Bench only, for H4 on macOS (docs/research/p4-usb-8ch.md section 2): macOS names the 7.1
+            side pair (USB 7+8) "wide", so mpv remixes a 7.1 file there. With this layout both
+            Windows (mask 0xFF) and macOS (LeftCenter/RightCenter) name the pair FLC/FRC, which is
+            mpv's and ffmpeg's "7.1(wide)"; the files must then be tagged 7.1(wide). Own PID and name.
+    config HUB_USB_VID
+        hex "USB VID"
+        default 0x303A
+    config HUB_USB_PID
+        hex "USB PID"
+        default 0x8206 if HUB_USB_CARD16
+        default 0x8204 if HUB_USB_LAYOUT_WIDE
+        default 0x8202 if HUB_USB_CHANNELS = 8
+        default 0x8203 if HUB_USB_CHANNELS = 2
+        default 0x8201
+        help
+            One PID per channel layout: Windows keeps a sound card's settings (format, speaker setup,
+            default device, exclusive-mode permission) per VID:PID and serial number, so the 8-channel
+            build must not reuse the 4-channel PID. usb_descriptors.c refuses a PID of this list that
+            belongs to another layout (a stale build folder keeps its old PID). 0x8206 = the 16-channel
+            24-bit card (HUB_USB_CARD16). 0x8205 was the 4-channel Full-Speed card on H2 (usbh2fs, usbauto),
+            retired with ADR-0021: never reuse it.
+    config HUB_USB_VENDOR_NAME
+        string "USB manufacturer string"
+        default "EcoFrames"
+        help
+            Was HUB_USB_MANUFACTURER "Auracast Cinema" until 2026-10-04 (see HUB_USB_CARD_NAME).
+    config HUB_USB_CARD_NAME
+        string "USB product name (the name the laptop shows)"
+        default "Inclusia Hub 16ch" if HUB_USB_CARD16
+        default "Inclusia Hub 8ch W" if HUB_USB_LAYOUT_WIDE
+        default "Inclusia Hub 8ch" if HUB_USB_CHANNELS = 8
+        default "Inclusia Hub 2ch" if HUB_USB_CHANNELS = 2
+        default "Inclusia Hub 4ch"
+        help
+            The device's iProduct and every string of the audio function (IAD, interfaces, terminals):
+            Windows shows "Speakers (<name>)" (docs/research/usb_device_uac.md section 7.3). Our
+            name of 2026-10-04, "EcoFrames Inclusia Hub"; the PIDs and layouts are unchanged. Until then
+            this was HUB_USB_PRODUCT "Auracast Hub <n>ch...": the symbol was renamed so a build folder
+            configured before keeps no old name (a build folder keeps a string it was configured with
+            even when its default changes). Windows re-reads the names because the device release
+            (bcdDevice) went from 1.00 to 2.00 with them (usb_descriptors.c, research section 7.5).
+            The apps and tools find the card by its USB ID first, by name only as a fallback.
+    config HUB_USB_SERIAL
+        string "USB serial number"
+        default "0001"
+    config HUB_USB_TASK_PRIORITY
+        int "TinyUSB task priority"
+        default 20
+    config HUB_USB_CORE
+        int "CPU core of TinyUSB's task and the USB interrupt: 0 (default) or 1"
+        default 0
+        range 0 1
+        help
+            Bench experiment (docs/research/usb_device_uac.md section 7.4, variant usbcore1). The USB
+            interrupt is allocated on the core that starts the controller, so this moves both. At High
+            Speed the interrupt must answer within one 125 us microframe or a packet is lost; the
+            5 s "USB in" line counts late handlers and microframes without a packet. Core 0 also runs
+            the audio task (hub_audio, priority 23); core 1 the Opus encoders. With 1 the FIFO is
+            written on core 1 and read on core 0. Keep 0 until the bench shows 1 is better.
+    config HUB_USB_HS_FB_INTERVAL
+        int "High-Speed feedback endpoint bInterval: 1 = every microframe (default) .. 4 = every 1 ms"
+        default 1
+        range 1 4
+        help
+            Bench experiment (docs/research/usb_device_uac.md section 7.4, variant usbfb4). How often
+            the host reads the feedback value at High Speed: 2^(n-1) microframes. The value stays
+            16.16 samples per microframe either way (the data endpoint keeps bInterval 1). XMOS
+            devices use 4 ("only values <= 1 frame supported by MS"); Zephyr's UAC2 uses 1, as we do.
+            TinyUSB re-targets an unread feedback packet microframe by microframe up to 2^(n-1) times
+            (dcd_dwc2.c, incomplete iso IN). Full Speed always uses 1 (1 ms). Bench round 4
+            (2026-10-03, research section 7.4.3): 4 FAILED (+828 underruns in 3 min, the gap fill
+            starved): keep 1.
+    config HUB_USB_HS_FB_PER_MICROFRAME
+        bool "16-channel card: feedback in samples per microframe (6.0) instead of per 250 us packet (12.0)"
+        depends on HUB_USB_CARD16
+        default n
+        help
+            Bench fallback for experiment 2 (variant usb16fbuf, runbook p4-usb-h4.md section 17): only if
+            Windows does not follow the default feedback, which is in samples per data packet interval as
+            Windows' range check reads it for the 1 ms card (research section 7.4). The USB 2.0 text says
+            per microframe; this switch sends that instead (48000 Hz = 6.0 << 16).
+    config HUB_USB_HS_PACKET_1MS
+        bool "High Speed: one audio packet per 1 ms (default) instead of one per 125 us microframe"
+        depends on !HUB_USB_CARD16
+        default y
+        help
+            The High-Speed card's data endpoint gets bInterval 4, so the laptop sends 48 frames (768 B
+            for 8 channels) every 1 ms, the timing of the Full-Speed H2 card (docs/research/usb_device_uac.md
+            sections 7.4 and 7.4.1). The feedback value is in samples per 1 ms (what Windows' range check
+            expects for a 1 ms data interval), still sent every microframe. TinyUSB 0.19 arms an iso OUT
+            endpoint for the next microframe's parity, which never matches a 1 ms host: usb_audio.c re-arms
+            it with the parity the host uses, flips it when the controller drops a packet, re-arms an
+            endpoint left off and logs each stall's class (usb_iso_lock_*, host-tested).
+            Kit 2026-10-02 (8 channels, Windows 10, WASAPI exclusive and shared): 0 stalls, 0 underruns,
+            Windows following the feedback, the tone through the whole chain at THD+N -39.1 dB. With 125 us
+            packets (n, variant usb125us) the kit lost 17 % of the microframes. Full Speed (H2) is not
+            affected. Designed for and used with Windows. The 16-channel card (HUB_USB_CARD16) has its own
+            interval, 250 us, with the same parity lock.
+    config HUB_USB_GAP_FILL
+        bool "High Speed 1 ms: fill a 1 ms slot the laptop leaves empty with the last 1 ms received"
+        depends on HUB_USB_HS_PACKET_1MS || HUB_USB_CARD16
+        default n
+        help
+            With the 16-channel card (HUB_USB_CARD16) a slot is 250 us (12 frames) and a gap is filled
+            for at most 8 ms (32 slots); off in usb16x24, so lost packets stay visible to the pattern check,
+            on in usb16 (the show-grade card).
+            Bench (variant usbconceal; docs/research/usb_device_uac.md section 7.4.2). Bench round 3
+            (2026-10-02): under ordinary laptop load (Chrome, heavy analysis) Windows leaves 5-14 % of its
+            1 ms slots empty for minutes, in runs of 1-6 slots, and never sends that audio later. The FIFO
+            then runs dry about 6 times a second and each underrun is ~10 ms of silence (THD+N -14 dB).
+            With this on, about 375 us after an expected packet did not come, the USB interrupt writes a
+            copy of the last 1 ms received into TinyUSB's FIFO in its place (at most 8 slots per gap), so
+            the timeline stays exact and the FIFO keeps its level. The 5 s "USB in" line counts the
+            filled slots. Since 2026-10-09 (research section 7.8) a slot whose packet the endpoint dropped
+            behind a late USB interrupt, which the tick cannot see, is filled too, after the next packets
+            (common/components/usb_fb usb_slots; "slots missing" on the USB in line); without this option
+            those slots are only counted. A repeated 1 ms is far less audible than a gap, but it is not the original:
+            the laptop side still has to be found (runbook p4-usb-h4.md section 14). Off by default;
+            ON in the show builds usbauto and usb8 since bench round 4 (2026-10-03, research section
+            7.4.3: 0 underruns and every empty slot filled under three laptop loads; the laptop's fix is
+            the High performance power plan, runbook section 15). Variant usbbare turns it off for
+            comparisons. Needs HUB_USB_HS_FB_INTERVAL = 1 (usb_audio.c refuses usbfb4 with it).
+    config HUB_USB_CONCEAL_BRIDGE
+        bool "Conceal a lost slot where it was lost, with a smooth bridge (default; n = copies after the next packets)"
+        depends on HUB_USB_GAP_FILL
+        default y
+        help
+            2026-10-27 (clicks on the phone streams and on Auracast; usb_conceal.h). A slot usb_slots finds
+            missing is concealed after the packets that showed it. Until now with copies of the newest packet, so
+            the FIFO held A, B, C, D, D' for A, [lost], B, C, D: a 12-sample jump forward at the hole and one back
+            at the copy, a click on every output. With this on, the USB interrupt moves the packets after the hole
+            up by the hole's length and fills it per channel with a cubic Hermite bridge from the two frames before
+            it to the two after it. The same number of samples (sample-true, no drift); only their order changes.
+            The 5 s "USB in" line counts the holes bridged and the ones left in the old order (reader, history,
+            format). n (variant usbcopies): the old order, for A/B tests.
+    config HUB_USB_CONCEAL_LPC
+        bool "Replace each bridge with a waveform-matched patch before the audio task reads it (default)"
+        depends on HUB_USB_CONCEAL_BRIDGE
+        default y
+        help
+            2026-10-27 round 2 (bench: the cubic bridge itself clicks at 1900 Hz, where 12 frames are half a
+            period). The audio task, before it moves or reads TinyUSB's frames, replaces each bridge with a patch
+            from a linear predictor (order 16, least squares forward and backward) fitted to 2 ms before the hole
+            and 0.5 ms after it: the past run forward and the future backward through the hole, cross-faded. A
+            tone carries on in phase from both sides: host tests, peak error / amplitude for 1-2 lost slots at
+            400-8000 Hz under 0.001 (the cubic: 0.002-2.9). It runs in the audio task in flash, not in the USB
+            interrupt; about 41 KB of PSRAM scratch. With the 16-channel card's ring the reader leaves the newest
+            2 ms in TinyUSB's FIFO so the holes are still there to patch. The 5 s "USB in" line counts
+            "waveform W, cubic C" (holes patched, holes that kept the bridge). n (variant usbcubic): round 1's
+            bridge only.
+    config HUB_USB_INTR_LEVEL
+        int "USB interrupt level: 3 (default since 2026-10-27, preempts the level-1 interrupts), 2 or 1"
+        range 1 3
+        default 3
+        help
+            usb_audio.c allocates the USB interrupt itself (it reads each packet's receive (micro)frame,
+            GRXSTSR.FN, before TinyUSB pops it; usb_rx_stats.h usb_rx_fn_t). TinyUSB re-arms the OUT endpoint
+            one packet at a time, so the interrupt has about 230 us after each 250 us packet; one that runs later
+            loses the next packet. At level 1 it waits behind every other level-1 interrupt on its core: the two
+            TDM I2S GDMA interrupts (every 5 ms together, a 3840-byte PSRAM memset and a cache write-back each,
+            from flash), the encoder link's SPI, the S31 UART, esp_timer. 3 (variant usbirq) preempts them (the
+            P4's CLIC nests levels); critical sections (portENTER_CRITICAL, the cache-sync and heap locks) still
+            mask it (they mask levels 1-3). What it costs the others: each of them can be held up by one USB
+            interrupt, about 5-30 us, about 12 000 a second (TDM GDMA every 5 ms, the SPI link's and UART's FIFOs
+            hold far longer). FreeRTOS's tick is at level 3 too: the two never preempt each other. The USB
+            interrupt nests on the 1536-byte ISR stack above the level-1 one it preempted: round 2 keeps its
+            deepest path (a hole bridged) at about 770 bytes (round 1's bridge: about 1250). Not in IRAM:
+            TinyUSB's interrupt reads its driver tables from flash, so it stays masked during flash writes (none
+            on air). Bench 10-27 (11 min, 16 tones, laptop load): level 1 lost 1294 slots in 2 min, level 3 51,
+            all of these in one burst every 10 s from the bench-only task_load scan. 1: variant usbirq1.
+    config HUB_USB_TARGET_MS
+        int "Receive FIFO level held by the feedback loop (ms)"
+        default 8
+        range 3 24
+        help
+            16 in the show builds (usb8, usbauto, usb16: the input cushion, AUDIO_HUB_USB_CUSHION). The
+            16-channel card without its ring (usb16x24) takes 4 at most (TinyUSB's FIFO is 10.7 ms of it).
+    config HUB_USB_PATTERN_CHECK
+        bool "H4 test: check the USB stream bit for bit against the test pattern"
+        default n
+        help
+            Bench only (docs/runbooks/p4-usb-h4.md). Every sample the audio task reads from USB is
+            compared with the H4 pattern (usb_pattern.h: channel c, frame n carries (c << 13) | (n & 0x1FFF)),
+            and a log line every 10 s counts good frames, wrong frames per channel, jumps (frames lost
+            or repeated) and silent frames. Costs about 10 k cycles per 5 ms block on core 0 when on;
+            nothing when off. Never in a show build: real films fail the check.
+            The 16-channel card (HUB_USB_CARD16) is checked on the raw USB data against the 24-bit pattern
+            instead (usb_pattern.h: channel c, frame n carries (c << 20) | (n & 0xFFFFF) in the top 24 bits
+            of each 4-byte subslot), all 16 channels, with per-channel counts and a count of frames that
+            look cut to 16 bits.
+endmenu

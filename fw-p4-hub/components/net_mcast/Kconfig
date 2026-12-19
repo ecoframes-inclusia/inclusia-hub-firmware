@@ -1,0 +1,483 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Hub: Opus/RTP multicast (stage 3)"
+    comment "Study pp.24-35; docs/multicast.md. The profile's [multicast] section enables it."
+
+    config HUB_MCAST_FORCE_ENABLE
+        bool "Enable multicast even if the profile does not (bench testing without a microSD profile)"
+        default n
+
+    config HUB_MCAST_BITRATE
+        int "Opus bitrate per stream (bps, CBR) without the quality steps"
+        range 16000 192000
+        default 64000
+        help
+            Used only with HUB_MCAST_QUALITY_STEPS off: then every stream runs at this fixed rate and the
+            status says "build". With the steps on (the default) the bitrate follows the plan.
+
+    config HUB_MCAST_QUALITY_STEPS
+        bool "Opus bitrate by the number of hub-encoded streams (ADR-0025 quality steps)"
+        default y
+        help
+            ADR-0025 (accepted 2026-10-06): 128 kbit/s for up to 4 streams encoded by the
+            hub, 96 for 5-6, 64 for 7-8, or the profile's [multicast] quality; chosen per plan (between
+            films), lowered by the airtime guard and, during a film, by the overload guard; the bitrate
+            changes at a frame boundary without a restart or a click (docs/multicast.md "Film audio
+            plan: sixteen streams, quality steps, airtime guard"). Off: HUB_MCAST_BITRATE for every
+            stream, as before 2026-10-07.
+
+    config HUB_MCAST_SHARE_SLEEP
+        bool "Encode only what sounds: shared encoders, sleeping streams, the load governor (ADR-0028)"
+        default n
+        help
+            ADR-0028 (accepted 2026-10-08) points 4-6, docs/multicast.md "Encode only what
+            sounds": a stream whose 20 ms frames are bit-identical to an earlier stream's for 2 s sends
+            that stream's encode under its own RTP header; a stream of digital silence (+-1 in 16 bits)
+            for 2 s stops encoding and sends a pre-encoded Opus silence frame, waking in the same cycle;
+            the load governor keeps the sender's cycle within HUB_MCAST_LOAD_MARGIN_PCT (quality step,
+            laptop hand-off, then shedding one stream). Nothing changes on the wire. Off until the bench
+            passes: every stream encodes and the overload guard of ADR-0025 applies.
+            The bench variant mcastshare turns it on.
+
+    config HUB_MCAST_LOAD_MARGIN_PCT
+        int "Load governor: the sender's average cycle may fill this much of 20 ms (%)"
+        range 30 95
+        default 70
+        help
+            ADR-0028 point 6: a second whose average cycle (encoders, sends, direct copies) is above
+            this share of the 20 ms frame, or with 3 cycles over 20 ms, is short; after 2 short
+            seconds in a row it pulls one lever, a stream is shed only after 3 seconds above the
+            margin, and a shed stream comes back once the load stays 15 points under the margin for
+            5 s (docs/multicast.md "Transients and recovery").
+            Only with HUB_MCAST_SHARE_SLEEP; the load is measured and reported in every build.
+
+    config HUB_MCAST_AIRTIME_LIMIT_PCT
+        int "Airtime guard: multicast at the basic rate above this share of the channel lowers the quality (%)"
+        range 10 100
+        default 30
+        help
+            The plan's estimate: streams x sends x one packet's air time at 6 Mbit/s (net_proto's
+            np_airtime_packet_us). Above it the guard sends each packet once (single send) and then
+            lowers the higher bitrate one step at a time down to 64 kbit/s. ADR-0025 says about 25 %;
+            30 lets its own default (four streams at 128 kbit/s with double send, 26 %) pass. 100 turns
+            the guard off.
+
+    config HUB_MCAST_AIR_RATE_MBPS
+        int "Airtime guard: the access points' multicast rate (Mbit/s) until the kit sets one"
+        range 6 54
+        default 6
+        help
+            The rate the guard estimates the plan at (docs/multicast.md "The access points' multicast
+            rate"): an 802.11a/g OFDM rate, 6, 9, 12, 18, 24, 36, 48 or 54 (another value counts as 6).
+            The venue's setting (control.ini [venue] multicast_rate, net_mcast_set_air_rate) replaces it.
+            Set it only to what the access points really send multicast at: 16 streams at 128 kbit/s
+            are about 52 % of the channel at 6 Mbit/s and 21 % at 24.
+
+    config HUB_MCAST_COMPLEXITY
+        int "Opus encoder complexity (0 = lowest CPU, 10 = best)"
+        range 0 10
+        default 2
+        help
+            Measure the CPU on the P4 (net_mcast stats enc_us_avg / enc_us_max per 20 ms for all
+            streams, and "over": cycles longer than 20 ms) before raising it; the encoders share core 1
+            with the UI. 3 and 4 sound like 2; 5 turns on CELT's pitch prefilter (bench variant
+            mcastopusc5, pass rule in docs/multicast.md "Encoder complexity"). With phone-only streams
+            (ADR-0019, up to eight streams) keep 2: 5 does not fit eight encoders on core 1
+            (docs/multicast.md "Encoder budget for eight streams"). 1 costs about 12 % less than 2 and is
+            the lever if sixteen streams do not fit (bench variant mcastopusc1, "Encoder budget for
+            sixteen streams").
+
+    config HUB_MCAST_OPUS_LOWDELAY
+        bool "Opus RESTRICTED_LOWDELAY (CELT only): the same sound, 4 ms less delay"
+        default n
+        help
+            At 64 kbit/s the AUDIO application already codes every frame with CELT (the TOC byte of
+            every packet, films, music and speech; esp_audio_codec also sets OPUS_SIGNAL_MUSIC).
+            RESTRICTED_LOWDELAY codes the same CELT frames without the 4 ms the AUDIO mode keeps for
+            switching to SILK: the lookahead is 2.5 ms instead of 6.5 ms, so the send offset O and
+            NET_MCAST_SEND_OFFSET_US drop by 4 ms and P = T - O grows by 4 ms. Same cost and the same
+            measured quality on the PC (docs/multicast.md "Encoder budget for sixteen streams"); every
+            Opus decoder plays it. Off until the kit's bench test 1 and a phone test pass.
+
+    config HUB_MCAST_BENCH_ENC_CORE1
+        int "Bench test 1: extra Opus encoders in the sender task (core 1); 0 in shows"
+        range 0 16
+        default 0
+        help
+            ADR-0020 bench test 1 (docs/multicast.md "Encoder budget for sixteen streams"): after the
+            streams of each 20 ms frame the sender task also encodes the frame for this many extra
+            encoders (the streams' channels in turn, the same Opus settings) and throws the packets
+            away. Their time counts in "enc us" and "over" like a real stream's and is shown on the
+            "bench:" stats line. Bench builds only (-Variant ...,mcastenc16).
+
+    config HUB_MCAST_BENCH_ENC_CORE0
+        int "Bench test 1: extra Opus encoders in a task on core 0; 0 in shows"
+        range 0 16
+        default 0
+        help
+            The same on core 0: a task below the audio path encodes each frame for this many extra
+            encoders. A frame it has not finished when the next one comes is skipped and counted
+            ("late" on the "bench:" stats line). Bench builds only.
+
+    config HUB_MCAST_BENCH_ENC_CORE0_PRIO
+        int "Bench test 1: priority of the core-0 encoder task"
+        range 1 22
+        default 5
+        help
+            Below everything that keeps the sound going on core 0: the audio task (23), TinyUSB (20)
+            and the S31 links (hub_link, 8). The proposal of ADR-0020 point 6 (a) runs real encoders
+            there.
+
+    config HUB_MCAST_ENC_CORE0
+        bool "Encode the hub's streams beyond HUB_MCAST_ENC_CORE1_MAX on core 0 (below the audio path)"
+        default y
+        help
+            ADR-0025: with more than HUB_MCAST_ENC_CORE1_MAX streams encoded by the hub, the later ones
+            are encoded by a helper task on core 0 at HUB_MCAST_ENC_CORE0_PRIO, below the audio task,
+            USB and I2S, while the sender task (core 1) encodes its own; the sender sends them all. The
+            task is created only when a frame first gives it an encode (its stack:
+            HUB_MCAST_ENC_CORE0_STACK of internal RAM). Bench test 1 (measurements/enc16-2026-10-06.md):
+            about 2.0 ms per encoder on core 1 and 3.2 ms on core 0 with programme audio. Off: every
+            stream on core 1.
+
+    config HUB_MCAST_ENC_CORE0_STACK
+        int "Core-0 encoder task stack (bytes, internal RAM)"
+        depends on HUB_MCAST_ENC_CORE0
+        range 16384 65536
+        default 28672
+        help
+            2026-10-10 (docs/multicast.md "The core-0 helper's stack"): until then the helper had the
+            sender's HUB_MCAST_TASK_STACK (32 KB). One Opus encode takes about 23 KB of stack at
+            complexity 0-2 and 24.1 KB at 5, at every bitrate (PC, the fixed-point libopus with
+            variable-size arrays that esp_audio_codec also is: run_budget.ps1 -Stack); the helper adds
+            only its own small frame. 28 KB leaves about 4 KB. The stats' "cost:" line ends with each
+            stack's high-water mark ("stack free sender N enc0 M B"): lower this only after a kit run
+            at the highest complexity shows enc0 with more than 6 KB never used.
+
+    config HUB_MCAST_ENC_SPLIT
+        bool "Split each frame's encodes between the cores by what they cost"
+        depends on HUB_MCAST_ENC_CORE0
+        default y if HUB_MCAST_SHARE_SLEEP
+        default n
+        help
+            On with HUB_MCAST_SHARE_SLEEP (the bench switch, variant mcastshare) until the bench passes;
+            show builds keep the old rule. 2026-10-09 (docs/multicast.md "Sixteen channels: what an encode costs, where it runs, when a
+            stream comes back"): the sender times every encode on core 1 and on the core-0 helper.
+            Since 2026-10-10 (docs/multicast.md "Core 1 first"): every encode stays on core 1 while the
+            cycle fits HUB_MCAST_LOAD_MARGIN_PCT (rest + encodes x their cost of the recent seconds) and
+            core 1's worst cycle stays within 18 ms; above that core 0 takes the fewest encodes that make
+            it fit (the overflow), else the shortest cycle; core 1 keeps at least one and at most
+            HUB_MCAST_ENC_CORE1_MAX, and core 0 gets a job only while its worst encode keeps it within
+            14 ms. A core-0 job that misses its 20 ms cycle (its frames lost) raises core 0's cost and
+            rests core 0 for 10 s, doubling up to 320 s. On the 16-channel image a core-0 encode costs
+            about 2.6 x a core-1 one and slows the audio path. Off: the first HUB_MCAST_ENC_CORE1_MAX on
+            core 1 and the rest on core 0, as before.
+
+    config HUB_MCAST_ENC_CORE1_MAX
+        int "Streams the sender task encodes on core 1 at most (the core-0 helper takes the rest)"
+        range 1 16
+        default 5
+        help
+            The four broadcasts and one phone-only stream stay on core 1 (bench test 1: core 1 holds
+            5-6 with their sends; core 0 about 4). With HUB_MCAST_ENC_SPLIT the split by cost may give
+            core 0 more, never core 1 more than this.
+
+    config HUB_MCAST_ENC_CORE0_PRIO
+        int "Priority of the core-0 encoder task"
+        range 1 20
+        default 5
+        help
+            Below the audio task (23), USB and the I2S/link tasks on core 0: it uses what they leave.
+
+    config HUB_MCAST_SAP_PERIOD_S
+        int "SAP announcement period (s)"
+        range 1 300
+        default 2
+        help
+            RFC 2974 suggests >= 300 s; on a closed venue network 4 announcements every 2 s cost
+            ~6 kbps and let the app find the streams immediately (study p.34).
+
+    config HUB_MCAST_TASK_PRIO
+        int "Sender task priority (core 1, below the audio path)"
+        range 1 10
+        default 8
+
+    config HUB_MCAST_TASK_STACK
+        int "Sender task stack (bytes, Opus encoding needs a large stack)"
+        default 32768
+        help
+            The sender task (and the bench helper of HUB_MCAST_BENCH_ENC_CORE0). One Opus encode takes
+            about 23-24 KB (HUB_MCAST_ENC_CORE0_STACK); the sender adds its sends, the direct copies and
+            the log formatting. Its high-water mark is in the "cost:" line ("stack free sender N B").
+
+    config HUB_MCAST_STATS_PERIOD_S
+        int "Log one stats line every N seconds (0 = never)"
+        range 0 3600
+        default 10
+        help
+            Link and IP, packets and send errors per stream, dropped blocks, SAP count, encode errors
+            and the encoder time per 20 ms cycle, and the "offset:" line with the hub's measured send
+            offset and the announced presentation time (docs/multicast.md, "The stats line").
+
+    config HUB_MCAST_SEND_WAIT_US
+        int "Presentation time: the hub's nominal wait, encode and send time per packet (us)"
+        range 0 20000
+        default 2500
+        help
+            ADR-0015: the hub announces P = T - O (a=x-presentation), T from the show profile
+            (net_mcast_set_presentation), O the hub's send offset from a sample entering over USB to its
+            packet leaving: 6.5 ms Opus lookahead (2.5 ms with HUB_MCAST_OPUS_LOWDELAY) + 20 ms frame +
+            (USB FIFO CONFIG_HUB_USB_TARGET_MS - one
+            5 ms block) + this value (from the feed tap's last block of a frame to sendto(); the four streams
+            are encoded one after another, about 1.3 / 2.5 / 3.8 / 5 ms on the kit). With the defaults
+            O = 32 ms. The "offset:" stats line measures O per stream: set this from its middle streams
+            (docs/multicast.md "Presentation time").
+
+    config HUB_MCAST_DIRECT
+        bool "Direct copies to each phone (ADR-0014): on at boot"
+        default n
+        help
+            The default of the kit setting "direct copies" (net_mcast_set_direct(), which the hub's settings
+            can change at boot and on air). Off (the default until the bench and phone tests pass):
+            the kit behaves exactly as before ADR-0014 - the same SDP, no stream port, no unicast.
+            On: every SDP carries a=x-direct:<port>, the hub listens on that UDP port and sends each phone
+            that asks a unicast copy of its stream (docs/multicast.md "Direct copies to each phone").
+            Bench build: -Variant mcast,mcastdirect.
+
+    config HUB_MCAST_DIRECT_PORT
+        int "Direct copies: the hub's UDP port (a=x-direct)"
+        range 1024 65535
+        default 5000
+
+    config HUB_MCAST_DIRECT_MAX_COPIES
+        int "Direct copies: most copies at once (the cap)"
+        range 1 500
+        default 250
+        help
+            Also the size of the table (32 bytes a copy, allocated when direct copies are first turned on)
+            and of lwIP's ARP table (the cap + 32, build-wide: net_mcast's CMakeLists.txt). A phone beyond
+            the cap is refused ("full") and plays the multicast. 250 from the bench's load re-run
+            (2026-09-30, measurements/direct-2026-09-30.md): with the batch path 250 copies take about 17 us
+            each, 4.3 ms per 20 ms cycle, no send errors, the multicast untouched (ADR-0014 "Capacity":
+            ~80 kbit/s and 50 packets/s a copy).
+
+    config HUB_MCAST_DIRECT_PER_ADDRESS
+        int "Direct copies: copies per phone address (1 in shows)"
+        range 1 255
+        default 1
+        help
+            More than 1 only in a bench build that tests many copies from one PC (sap_listen --direct N).
+            At most 255 (np_direct_hub_t.per_address): more copies need a second address on the laptop.
+
+    config HUB_MCAST_DIRECT_RATE_SOURCE
+        int "Direct copies: messages per second accepted from one address (5 in shows)"
+        range 5 500
+        default 5
+        help
+            The protective per-address limit of docs/multicast.md "What the hub checks", step 1 (bursts of
+            twice this value). A phone sends one message every 2 s, so a show keeps 5. Only the bench load
+            build (-Variant mcast,mcastload) raises it, together with the copies per address: 250 copies
+            at one laptop address send 125 renewals per second, and with 5 only 12-18 of them stay alive
+            (kit, 2026-09-30). The listener reports' load test raises it too (-Variant ...,mcastreports,
+            mcastreportload: report_load.py sends 500 phones' REPORTs from one laptop address, 50 per second;
+            with 5 only about 60 of 500 pass in 10 s). It applies to every message on the direct port, REPORTs
+            included, from the first one (copies on or off). The limit for all phones together stays 500 per
+            second in every build.
+
+    config HUB_MCAST_DIRECT_BATCH
+        bool "Direct copies: send the copies of a packet in one call into lwIP"
+        default y
+        help
+            On (the default since the bench's comparison, 2026-09-30): the sender task makes one call into
+            lwIP's task per packet, which sends the same buffer to every phone of that stream
+            (ip4_output_if): about 17 us a copy on the kit, 4.3 ms per cycle for 250 copies, copies byte
+            for byte the same. Off: one sendto() per copy, about 54 us each (a switch to lwIP's task and
+            back, a buffer and a copy of the packet per phone; 13.6 ms per cycle for 250 copies). The
+            packets on the wire are the same either way.
+
+    config HUB_MCAST_DIRECT_FRAMES
+        int "Direct copies: 20 ms Opus frames per packet at most (1 = 20 ms)"
+        range 1 3
+        default 1
+        help
+            2 or 3 combine 2 or 3 Opus frames into one packet without re-encoding (40 or 60 ms): fewer
+            packets on the air per phone, 20 or 40 ms more delay. Only for phones that ask for it. The
+            hall test decides (ADR-0014 point 5).
+
+    config HUB_MCAST_REPORTS
+        bool "Listener reports: the phones report their reception to the hub (ADR-0034)"
+        default n
+        help
+            Off (the default until the bench has tried it with a phone): the SDPs as before, a
+            REPORT on the direct port counts as malformed and gets no answer. On: every SDP carries
+            a=x-report:<HUB_MCAST_DIRECT_PORT>, the direct port stays open with direct copies off too (every
+            other message there gets REFUSED off), and the hub keeps each reporting phone's last REPORT in RAM by
+            its random show id, never an address: at most 500 phones, 62 bytes each (31 KB of PSRAM), forgotten
+            10 minutes after their last REPORT. hub_ctl reads them (net_mcast_get_reports, GET
+            /api/v1/listeners); the log gets per-stream totals, no ids (docs/multicast.md "Reports from the
+            phones: the hub's side"). Bench build: -Variant mcast,...,mcastreports.
+
+    config HUB_MCAST_REPORTS_LOG_S
+        int "Listener reports: per-stream totals to the log every N seconds (0 = only at the end of a film)"
+        depends on HUB_MCAST_REPORTS
+        range 0 3600
+        default 60
+
+    config HUB_MCAST_STEREO
+        bool "Stereo phone streams: a stereo version goes to the phones in stereo (ADR-0036 S2)"
+        default n
+        help
+            Off (the default until the bench steps M1 and M5 pass): every stream mono exactly as
+            before, whatever the profile says (sprop-stereo=0, a laptop HELLO with codec 2 gets bad_codec, a
+            stereo frame from the encoder card is dropped). On: a [broadcast.N] / [phone.N] with stereo = 1 is
+            announced sprop-stereo=1 (changed only with a new profile, between films); the encoder card encodes
+            it in stereo from audio_hub's stereo stream tap (its left and right) for up to its stereo_max streams,
+            the laptop may send it as codec-2 frames, and every other source sends it mono by rule 3 ((L + R) at
+            -6 dB), the hub's own encoders always (ADR-0036 point 4). A profile without stereo = 1 sends today's
+            packets, SDPs and load byte for byte (docs/multicast.md "Stereo streams: the hub's side").
+            Bench build: -Variant mcast,...,mcasts2.
+
+    config HUB_MCAST_STEREO_COST_X10
+        int "Stereo streams: one stereo Opus encode counted as K mono encodes, K x 10 (until M1 measures it)"
+        range 10 40
+        default 20
+        help
+            NP_STEREO_COST_X10_DEFAULT (2.0) until the bench step M1 measures K. The encoder card's own value
+            (its reply's stereo_cost_x10) replaces it while the card gives one. Counted in the plan and the
+            status (stereo_cost_x10); the hub's own encoders encode no stereo stream (always mono), so it never
+            changes the hub's own quality step or load governor.
+
+    config HUB_MCAST_LAPTOP
+        bool "Laptop-encoded streams: take phone streams from the laptop's Opus frames (ADR-0023, plan B)"
+        default n
+        help
+            Off (the default): the hub encodes every phone stream itself, exactly as before.
+            On: the hub opens UDP HUB_MCAST_LAPTOP_PORT for the show laptop's already-encoded Opus frames
+            (docs/multicast.md "Laptop-encoded streams"). The hub still encodes the first
+            HUB_MCAST_HUB_ENCODE_MAX streams itself, whatever the laptop sends (our rule, 2026-10-06);
+            only the streams after them come from the laptop, and stay quiet (announced, no audio) while the
+            laptop sends nothing usable. SAP, P, double send, direct copies and live renames are the hub's, as
+            before. Placing the laptop's frames uses audio_hub's USB positions (AUDIO_HUB_BLOCK_POS, on
+            main since 2026-10-07); a build without them keeps every laptop stream quiet as "unmapped".
+
+    config HUB_MCAST_LAPTOP_PORT
+        int "Laptop-encoded streams: the hub's UDP port"
+        depends on HUB_MCAST_LAPTOP
+        range 1 65535
+        default 5100
+
+    config HUB_MCAST_HUB_ENCODE_MAX
+        int "Laptop-encoded streams: the hub encodes the first K streams itself"
+        depends on HUB_MCAST_LAPTOP
+        range 1 8
+        default 4
+        help
+            K: of the streams sent, in stream order (the enabled broadcasts 1..4 by number, then the phone-only
+            streams 5..8), the first K are always encoded by the hub; the rest come from the laptop. 4 by
+            default, 8 if bench test 1 (ADR-0020) shows the margin. net_mcast_set_laptop() can set another K
+            (hub_ctl, from a profile key once it exists); a new K applies with the next profile (between films).
+
+    config HUB_MCAST_LAPTOP_TIMEOUT_MS
+        int "Laptop-encoded streams: a stream without usable laptop frames for this long goes quiet (ms)"
+        depends on HUB_MCAST_LAPTOP
+        range 60 2000
+        default 200
+
+    config HUB_MCAST_LAPTOP_STANDBY
+        bool "Laptop-encoded streams: hand a hub stream to the laptop when the hub's encoder is overloaded"
+        depends on HUB_MCAST_LAPTOP
+        default y
+        help
+            When the hub's encoder misses its 20 ms deadline (3 cycles in a second) and the laptop said it
+            sends the hub's streams too (HELLO flag standby), the hub sends the highest of its own streams
+            from the laptop's frames until the next profile (between films), or until the laptop's frames for
+            it stop (then the hub encodes it again). Off, or without the laptop's standby: an alarm only
+            (net_mcast_stats_t.hub_overload, the status).
+
+    config HUB_MCAST_LAPTOP_KEY
+        string "Laptop-encoded streams: a fixed key, 32 hex digits (bench builds only; empty = random at boot)"
+        depends on HUB_MCAST_LAPTOP
+        default ""
+        help
+            The key of the frames' SipHash tags. Empty (shows): a new random key at every boot, which the
+            player reads from the control API. A fixed key lets a PC tool send frames to a
+            bench build without the control API; never in a show build (anyone with the image has the key).
+
+    config HUB_MCAST_CAPTIONS
+        bool "Captions on phones: caption sessions, carousel and timeline (ADR-0026)"
+        default n
+        help
+            Off (the default): no caption session, no announcement. On: net_mcast_caption_set(),
+            _position() and _live() (hub_ctl) send up to 8 caption sessions as SAP-announced
+            carousels with the film timeline (docs/multicast.md "Captions on phones").
+
+    config HUB_MCAST_CAPTION_PIECES_PER_S
+        int "Captions: carousel pieces per second for all sessions together"
+        depends on HUB_MCAST_CAPTIONS
+        range 1 100
+        default 25
+
+    config HUB_MCAST_CAPTION_PUSH_PER_S
+        int "Captions: pieces per second to one direct copy that asks"
+        depends on HUB_MCAST_CAPTIONS
+        range 1 50
+        default 10
+
+    config HUB_MCAST_CAPTION_PUSH_ALL_PER_S
+        int "Captions: pieces per second to all direct copies together"
+        depends on HUB_MCAST_CAPTIONS
+        range 1 1000
+        default 200
+
+    config HUB_MCAST_USE_DHCP
+        bool "Use DHCP instead of the static address"
+        default n
+
+    config HUB_MCAST_DHCP_GUARD_S
+        int "DHCP guard: restart the DHCP client after N s with the link up and no address (0 = never)"
+        depends on HUB_MCAST_USE_DHCP
+        range 0 300
+        default 8
+        help
+            Bench 2026-10-26: 1 boot in 35 had the link but no address for 27 s (the others 3.1 s after link
+            up). With the link up and no address for this long (since the link came up, the address was lost
+            or the last restart) the DHCP client is stopped and started again: a fresh DISCOVER, and out of
+            ESP-IDF's ARP check, which stops for good when it cannot send its probe. A link with its address
+            is never touched. 0 keeps only the lines (docs/multicast.md "The DHCP guard").
+
+    config HUB_MCAST_DHCP_GUARD_MAX
+        int "DHCP guard: restarts per wait at most"
+        depends on HUB_MCAST_USE_DHCP
+        range 1 1000
+        default 15
+        help
+            After this many restarts without an address (15 x 8 s = 2 minutes) the guard says so once and
+            leaves the client to lwIP's own repeats (a DISCOVER every 4 s) until the link goes down and up
+            or the address comes and goes.
+
+    config HUB_MCAST_STATIC_IP
+        string "Static IPv4 address of the P4"
+        depends on !HUB_MCAST_USE_DHCP
+        default "192.168.50.10"
+
+    config HUB_MCAST_NETMASK
+        string "Netmask"
+        depends on !HUB_MCAST_USE_DHCP
+        default "255.255.255.0"
+
+    config HUB_MCAST_GATEWAY
+        string "Gateway (0.0.0.0 = none; the streams never leave the LAN)"
+        depends on !HUB_MCAST_USE_DHCP
+        default "0.0.0.0"
+
+    config HUB_ETH_PHY_ADDR
+        int "IP101 PHY address (-1 = auto-detect)"
+        range -1 31
+        default 1
+        help
+            Waveshare kit: AD0 strap pulled up -> address 1 (unverified; use -1 if the PHY is not found).
+
+    config HUB_ETH_PHY_RST_GPIO
+        int "IP101 reset GPIO"
+        default 51
+endmenu

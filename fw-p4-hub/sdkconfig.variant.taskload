@@ -1,0 +1,10 @@
+# taskload (p4-core, step 2 of the show-ready plan, 2026-10-25). BENCH ONLY, never in a show build.
+# Every 10 s one 'task load' line per core from FreeRTOS run-time stats (hub_app task_load, Kconfig HUB_TASK_LOAD),
+# to see which tasks take the hub's 5 ms audio budget. esp_timer clock (1 MHz), 64-bit counters (no wrap).
+CONFIG_HUB_TASK_LOAD=y
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_FREERTOS_USE_STATS_FORMATTING_FUNCTIONS=y
+CONFIG_FREERTOS_VTASKLIST_INCLUDE_COREID=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+CONFIG_FREERTOS_RUN_TIME_COUNTER_TYPE_U64=y
+CONFIG_FREERTOS_RUN_TIME_STATS_USING_ESP_TIMER=y

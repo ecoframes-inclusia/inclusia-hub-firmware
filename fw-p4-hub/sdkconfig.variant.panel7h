@@ -1,0 +1,46 @@
+# Our hub kit touchscreen of 2026-10-31: Waveshare "7inch DSI LCD (H)", 1280x720 landscape, Goodix touch,
+# on J3 (docs/ui.md "The 7-inch (H) panel"). Default OFF, never in the show line before new-boards test C passes.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h build
+# Test C (the show line with its noui replaced by panel7h, at the same place):
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,mcastlaptop,panel7h,mcastshare,mcastbr128,mcastopusc1,s31tdm,dmacushion,enccard,encbacklog,usbringcpu,lwippsram,mcastreports,mcastcaptions,rev_lt_v3 build
+CONFIG_HUB_UI=y
+CONFIG_HUB_UI_PANEL_7INCH_H=y
+# The screen's guardrails: LVGL's pool, the UI's statics and the LVGL stack in PSRAM (internal RAM is the hub's
+# DMA-capable RAM), at most 20 frames a second (refresh, touch reads and animations every 50 ms instead of 33).
+# Partial refresh (80-line buffers), no rotation, the CPU copies into the frame buffer, LVGL on core 1 at priority 3:
+# below the copier, the link, TinyUSB, the encoder feed and lwIP.
+CONFIG_HUB_UI_LVGL_PSRAM=y
+CONFIG_HUB_UI_TASK_STACK_PSRAM=y
+CONFIG_LV_DEF_REFR_PERIOD=50
+# Internal DMA-capable RAM, as panel7a (bench 2026-11-01 18:10: steps MCU device 10652, DSI bus 12772, DMA2D 2908 B,
+# idle lowest 7452 vs 20928): the screen starts 10 s after the hub, after the hub's boot low point (the big steps were
+# the hub's own boot allocations landing in the screen's start window; with the delay panel7a measured 0 there);
+# the CPU copy instead of the 2D-DMA (whose backend keeps 8 transactions with descriptors in internal RAM); the DSI
+# ISR handler from flash (the DSI objects may then leave internal RAM).
+CONFIG_HUB_UI_START_DELAY_MS=10000
+# CONFIG_HUB_UI_DPI_DMA2D is not set
+# CONFIG_LCD_DSI_ISR_HANDLER_IN_IRAM is not set
+# The audio path stays in internal RAM as on the headless show line (its default turns off with the UI on).
+CONFIG_AUDIO_HUB_HOT_IRAM=y
+# Touch (bench 2026-11-01 18:40, abcc7516): the GT911 reports 720x1280 portrait; swapped onto the landscape panel
+# automatically, Y then comes out mirrored (a tap at the top acted at the bottom).
+CONFIG_HUB_UI_TOUCH_MIRROR_Y=y
+# LVGL's cache of anti-aliased circle corners: Hi-Fi blue uses about five radii (cards 12, badges 20, pills, dots), more
+# than the default 4 entries, so corners were recomputed on every redraw. Entries live in LVGL's PSRAM pool.
+CONFIG_LV_DRAW_SW_CIRCLE_CACHE_SIZE=16
+# Cheap live updates without a slower refresh (2026-11-01: data and levels must update instantly): a live label
+# keeps its widest box, so a narrower value does not lay its row out again and redraw its neighbours.
+CONFIG_HUB_UI_LABEL_GROW_ONLY=y
+# LVGL's string functions from newlib (optimised memcpy/memset) instead of its own byte loops.
+CONFIG_LV_USE_CLIB_STRING=y
+# Audio safety: a long cache write-back of the frame buffer (core 1) runs with interrupts off under a lock that core 0's
+# I2S/SPI/DMA drivers take too; in 64 KB chunks it never holds them long.
+CONFIG_ESP_MM_CACHE_MSYNC_C2M_CHUNKED_OPS=y
+CONFIG_ESP_MM_CACHE_MSYNC_C2M_CHUNKED_OPS_MAX_LEN=0x10000
+# esp_lvgl_port links FreeRTOS's timer module (xTimerPendFunctionCallFromISR via xEventGroupSetBitsFromISR), which the
+# screenless hub does not: its timer service task (stack + TCB in internal DMA-capable RAM, about 2.4 KB at the default
+# 2048-byte stack) and its 304-byte queue come with the screen. It only runs esp_lvgl_port's deferred event-group
+# calls: pinned to core 1 (no affinity could run it on the audio core) with a smaller stack.
+CONFIG_FREERTOS_TIMER_TASK_NO_AFFINITY=n
+CONFIG_FREERTOS_TIMER_TASK_AFFINITY_CPU1=y
+CONFIG_FREERTOS_TIMER_TASK_STACK_DEPTH=1536

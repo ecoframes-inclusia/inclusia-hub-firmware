@@ -1,0 +1,10 @@
+# Bench TEST 1 of ADR-0020: sixteen Opus encoders on the kit, both cores (docs/multicast.md "Encoder budget for
+# sixteen streams"). With the show's four broadcasts on air the sender task (core 1) encodes them plus 4 extra
+# encoders (8 on core 1) and a task on core 0, below the audio path, encodes 8 more; the extra encoders code the
+# broadcasts' channels in turn and throw their packets away. The "bench:" stats line shows each core's time, the
+# "stats:" line's enc us / over the whole of core 1. Together with the kit's bench build:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,mcastenc16,rev_lt_v3 build
+# and the modes to compare after it: mcastlowdelay (RESTRICTED_LOWDELAY), mcastopusc1 (complexity 1), both.
+# Never a show build: the extra encoders only load the cores.
+CONFIG_HUB_MCAST_BENCH_ENC_CORE1=4
+CONFIG_HUB_MCAST_BENCH_ENC_CORE0=8

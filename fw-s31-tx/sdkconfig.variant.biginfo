@@ -1,0 +1,2 @@
+# Bench: log the BIG parameters the controller scheduled.
+CONFIG_AURACAST_TX_BENCH_LOG_BIG_INFO=y

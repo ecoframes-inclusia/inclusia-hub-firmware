@@ -1,0 +1,399 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Auracast broadcast"
+
+    choice AURACAST_TX_LAYOUT
+        prompt "Broadcast layout"
+        default AURACAST_TX_LAYOUT_SEPARATE_BIGS
+        help
+            How the language versions of one board are presented to listeners.
+            The study (p.11) recommends separate named broadcasts because current
+            phones/headphones do not select subgroups reliably. Decide in Phase 0.
+
+        config AURACAST_TX_LAYOUT_SEPARATE_BIGS
+            bool "Separate named broadcasts, one BIG each (variant B, max 2 per board)"
+        config AURACAST_TX_LAYOUT_SUBGROUPS
+            bool "One broadcast, one subgroup per version (variant A, max 4 per board)"
+    endchoice
+
+    config AURACAST_TX_BIG_COUNT
+        int "Broadcasts (BIGs) per board"
+        depends on AURACAST_TX_LAYOUT_SEPARATE_BIGS
+        range 1 2
+        default 2
+        help
+            Named broadcasts this board sends. The ESP32-S31 controller of ESP-IDF 188e3e55
+            supports at most 2 BIGs (BT_LE_ISO_BIG, BT_NIMBLE_ISO_BIG and BT_ISO_MAX_BIG all
+            have "range 1 2"), so 2 is the ceiling; more versions per board go in as more
+            BIS per broadcast (AURACAST_TX_SLOTS_PER_BIG) or the subgroups layout.
+
+    config AURACAST_TX_SLOTS_PER_BIG
+        int "Versions per broadcast (subgroups, one BIS each)"
+        depends on AURACAST_TX_LAYOUT_SEPARATE_BIGS
+        range 1 2
+        default 1
+        help
+            1 = every version is its own named broadcast (the study's recommendation).
+            2 = BENCH OPTION: each broadcast carries two versions as subgroups and is named
+            after its first one (2 x 2 = 4 versions from one board, the controller allows
+            6 BIS). The application must size its slots with bcast_layout_max_slots().
+
+    config AURACAST_TX_BENCH_SUBGROUP_LABELS
+        bool "Receiver test: labelled versions eng/ell/deu/fra (+ ita/spa mirrors) (bench only)"
+        default n
+        help
+            BENCH / PHASE-0 RECEIVER TEST ONLY, never a show. Slots 1-4 get the languages
+            eng, ell, deu, fra and the Program_Info "1 English", "2 <Greek>", "3 Deutsch",
+            "4 <French>" (in their own scripts; the number = the beeps of the identification
+            tone), whatever the
+            application or the P4 set, so a receiver can show four distinct choices inside the
+            one broadcast. tx_app's defaults are eng/ell/ell/ell (study p.12). Mirror BIS 1-2 are
+            labelled ita "5 Italiano" / spa "6 Espanol" (in Spanish spelling). With separate
+            broadcasts each one is named after its versions, e.g. "Cinema EN EL".
+
+    config AURACAST_TX_BENCH_BOARD_B
+        bool "Bench: this is board B of a two-board test"
+        default n
+        help
+            BENCH ONLY. With AURACAST_TX_BENCH_SUBGROUP_LABELS the slots are ita / spa / tur /
+            kor (mirrors por / nld) and the broadcasts are named 'Cinema IT ES' / 'Cinema TR KO',
+            so both boards are distinct in a receiver's list (the audio is the same clip). With
+            AURACAST_TX_BENCH_ADV_PER_SET both sets move by +5 ms (extended) and +3 x 1.25 ms
+            (periodic) so the two boards' advertising does not share a phase.
+
+    config AURACAST_TX_BENCH_PI_ISO639
+        bool "Receiver test: Program_Info = the ISO 639-3 language code only (bench only)"
+        default n
+        help
+            BENCH / RECEIVER TEST ONLY (2026-10-22). Every version's
+            Program_Info becomes its language code ("eng", "ell", "deu", "fra"), ASCII; the
+            Broadcast_Names and the Language LTV are unchanged.
+
+    config AURACAST_TX_BENCH_PBA_NO_PI
+        bool "Receiver test: no Program_Info in the Public Broadcast Announcement (bench only)"
+        default n
+        help
+            BENCH / RECEIVER TEST ONLY. The PBA's metadata is optional (PBP); a Greek UTF-8
+            Program_Info there kept 'Cinema EL' from connecting on one speaker (2026-10-22). With this
+            option the PBA carries no metadata in any layout; the BASE keeps each subgroup's
+            Language and Program_Info.
+
+    config AURACAST_TX_BENCH_APPEARANCE
+        bool "Receiver test: Appearance 'Broadcast Audio Source' (0x0885) in the advertising"
+        default n
+        help
+            BENCH / RECEIVER TEST ONLY. Adds the GAP Appearance AD structure (4 octets) to the
+            extended advertising; some broadcast assistants may list a source only with it.
+
+    config AURACAST_TX_BENCH_ASCII_LABELS
+        bool "Receiver test: ASCII-only Program_Info (bench only)"
+        default n
+        help
+            BENCH / RECEIVER TEST ONLY. A Program_Info with non-ASCII characters (Greek,
+            accents) is sent as its ASCII lead-in plus the English name of its language,
+            e.g. "2 Greek". Checks whether a sink refuses UTF-8 texts (bench 2026-10-22:
+            one speaker lists 'Cinema EL' but never connects to it).
+
+    config AURACAST_TX_BENCH_ONLY_BIG
+        int "Receiver test: put only this broadcast on air (0 = all, bench only)"
+        depends on AURACAST_TX_LAYOUT_SEPARATE_BIGS
+        range 0 2
+        default 0
+        help
+            BENCH / RECEIVER TEST ONLY. n > 0: only the n-th broadcast of the board goes on
+            air, on advertising set 0 and BIG 0 (e.g. 2 = 'Cinema EL' alone); the other
+            slots stay configured but silent.
+
+    choice AURACAST_TX_PRESET
+        prompt "LC3 preset (bench option)"
+        default AURACAST_TX_PRESET_APP
+        help
+            BENCH OPTION. The default takes the preset the application asks for (24_2_1, or
+            24_2_2 with high reliability). A 48 kHz family (BAP Table 6.4) overrides it; high
+            reliability then picks its _2 set. 48_x_1 and 48_x_2 both use RTN 4 (the _2 sets
+            allow 50-65 ms of transport latency instead of 15-20 ms). The audio path must
+            accept the preset's rate and frame length (bcast_sample_rate_hz(),
+            bcast_frame_duration_us()).
+
+        config AURACAST_TX_PRESET_APP
+            bool "As the application asks (24_2_1 / 24_2_2)"
+        config AURACAST_TX_PRESET_48_1
+            bool "48_1_x: 48 kHz, 7.5 ms, 75 octets (80 kbit/s)"
+        config AURACAST_TX_PRESET_48_2
+            bool "48_2_x: 48 kHz, 10 ms, 100 octets (80 kbit/s)"
+        config AURACAST_TX_PRESET_48_3
+            bool "48_3_x: 48 kHz, 7.5 ms, 90 octets (96 kbit/s)"
+        config AURACAST_TX_PRESET_48_4
+            bool "48_4_x: 48 kHz, 10 ms, 120 octets (96 kbit/s)"
+        config AURACAST_TX_PRESET_48_5
+            bool "48_5_x: 48 kHz, 7.5 ms, 117 octets (124.8 kbit/s)"
+        config AURACAST_TX_PRESET_48_6
+            bool "48_6_x: 48 kHz, 10 ms, 155 octets (124 kbit/s)"
+    endchoice
+
+    config AURACAST_TX_RTN_OVERRIDE
+        bool "Override the preset's retransmission number (bench option)"
+        default n
+        help
+            BENCH OPTION. The BAP presets fix RTN (24_2_1: 2, 24_2_2 and every 48_x set: 4).
+            One board's radio must fit all its BIS in each ISO interval: 4 BIS of 48_2 at
+            RTN 4 need about 119 % and the controller refuses the BIG ('CreateBigFail',
+            bench 2026-10-22); at RTN 2 they need about 71 %. Fewer retransmissions mean
+            more lost frames in a busy room (see the airtime table in the s31-bcast status).
+
+    config AURACAST_TX_RTN
+        int "Retransmissions per SDU (RTN)"
+        depends on AURACAST_TX_RTN_OVERRIDE
+        range 0 4
+        default 2
+
+    config AURACAST_TX_LATENCY_OVERRIDE
+        bool "Override the preset's Max_Transport_Latency (bench option)"
+        default n
+        help
+            BENCH OPTION. The BIG's maximum transport latency bounds what the controller may
+            schedule. Bench 2026-10-22: with 48_2_2's 65 ms the controller took 6 BIS at RTN 2 by
+            switching to a framed 12.5 ms ISO interval with ONE transmission per PDU (latency
+            29.7 ms); with 48_2_1's 20 ms it refused 4 BIS at RTN 4. A tight latency (about 20 ms
+            for 10 ms SDUs) leaves the controller only unframed 10 ms schedules: real
+            retransmissions or a refusal (CreateBigFail), which finds the true limit.
+
+    config AURACAST_TX_LATENCY_MS
+        int "Max_Transport_Latency (ms)"
+        depends on AURACAST_TX_LATENCY_OVERRIDE
+        range 5 100
+        default 20
+
+    config AURACAST_TX_PRESET_FAMILY
+        string
+        default "48_1" if AURACAST_TX_PRESET_48_1
+        default "48_2" if AURACAST_TX_PRESET_48_2
+        default "48_3" if AURACAST_TX_PRESET_48_3
+        default "48_4" if AURACAST_TX_PRESET_48_4
+        default "48_5" if AURACAST_TX_PRESET_48_5
+        default "48_6" if AURACAST_TX_PRESET_48_6
+        default ""
+
+    choice AURACAST_TX_ALLOCATION
+        prompt "Channel allocation of each mono BIS (receiver compatibility)"
+        default AURACAST_TX_MONO_AS_MONO
+        help
+            Receiver compatibility knob for Phase 0: some sinks render a BIS only if its
+            Audio_Channel_Allocation matches their own location (a stereo speaker is
+            Front Left | Front Right). Ignored with AURACAST_TX_STEREO_PAIR.
+
+        config AURACAST_TX_MONO_AS_MONO
+            bool "Mono Audio (allocation 0)"
+        config AURACAST_TX_MONO_AS_OMITTED
+            bool "Mono, allocation LTV left out (the SIG way to say mono)"
+        config AURACAST_TX_MONO_AS_FL
+            bool "Front Left"
+        config AURACAST_TX_MONO_AS_FR
+            bool "Front Right"
+        config AURACAST_TX_MONO_AS_FC
+            bool "Front Center"
+        config AURACAST_TX_MONO_AS_FLFR
+            bool "Front Left | Front Right (strictly: 2 channels per frame block)"
+    endchoice
+
+    config AURACAST_TX_STEREO_PAIR
+        bool "Send each version as a stereo pair: two BIS, Front Left + Front Right (bench)"
+        depends on (AURACAST_TX_LAYOUT_SEPARATE_BIGS && AURACAST_TX_SLOTS_PER_BIG = 1) || AURACAST_TX_LAYOUT_SUBGROUPS
+        default n
+        help
+            BENCH / RECEIVER COMPATIBILITY OPTION. Each slot's subgroup carries two BIS with
+            the same LC3 frame, BIS-level allocation Front Left and Front Right, as
+            consumer stereo broadcasts do (2 slots = 4 BIS per board; with the subgroups
+            layout and CONFIG_AURACAST_TX_SUBGROUP_SLOTS=1 it is one broadcast, one
+            subgroup, 2 BIS from slot 0; 4 slots x 2 BIS exceed the 6 BIS). Doubles the
+            airtime: 24_2_1 52 %, 24_2_2 87 %, 48_2 needs RTN 2 (71 %).
+
+    config AURACAST_TX_BENCH_MIRROR_BIS
+        int "Bench: extra BIS repeating the slots (subgroups layout, 0..2)"
+        depends on !AURACAST_TX_STEREO_PAIR
+        range 0 2
+        default 0
+        help
+            BENCH ONLY, to find a board's BIS limit. Adds this many subgroups after the slots,
+            one BIS each. Subgroups layout: extra BIS k repeats slot (k mod slots). Separate
+            broadcasts: extra BIS k joins broadcast (k mod broadcasts) and repeats its first
+            slot (2 x 2 slots + 2 = 2 broadcasts x 3 subgroups). A mirror keeps its slot's
+            texts unless AURACAST_TX_BENCH_SUBGROUP_LABELS labels it ita / spa. 4 slots + 2 =
+            6 BIS, the controller's maximum (BT_LE_ISO_BIS range 1..6): more than 6 is not
+            possible. Raise the stack's BIS counts to 6
+            (BT_LE_ISO_BIS, BT_NIMBLE_ISO_BIS, ..._PER_BIG, BT_ISO_MAX_CHAN,
+            BT_BAP_BROADCAST_SRC_STREAM_COUNT; and BT_BAP_BROADCAST_SRC_SUBGROUP_COUNT for
+            more than 4 subgroups); the build stops with a static assert otherwise.
+
+    config AURACAST_TX_BENCH_LAYOUT_SLOTS
+        bool "Bench: bcast carries bcast_layout_max_slots() slots, whatever tx_app passes"
+        depends on AURACAST_TX_LAYOUT_SEPARATE_BIGS
+        default n
+        help
+            BENCH ONLY, until tx_app sizes its slots with bcast_layout_max_slots().
+            bcast_init() uses the layout's slot count (4 with SLOTS_PER_BIG = 2)
+            instead of tx_app's 2; bcast_start() configures the slots tx_app does not know as a
+            copy of slot 0 with their own Broadcast_ID (am_broadcast_id_derive) and the bench
+            texts. A bench source that feeds s < bcast_slot_count() (the clip) fills them all;
+            tx_app's status lines still show slots 0-1 only.
+
+    config AURACAST_TX_BENCH_LOG_BIG_INFO
+        bool "Bench: log the BIG parameters the controller scheduled"
+        default n
+        help
+            BENCH OPTION. Once per slot after it goes on air, logs the controller's choice
+            (HCI LE Create BIG Complete, via esp_ble_iso_chan_get_info()): ISO interval, NSE,
+            BN, IRC, PTO, max PDU, PHY, sync delay, transport latency, the transmissions per
+            PDU (NSE / BN) against the RTN asked for, and an airtime estimate from those
+            numbers. The RTN is only a request: a controller may schedule fewer.
+
+    config AURACAST_TX_AVOID_WIFI_CHANNEL
+        int "Bench: keep Bluetooth out of this Wi-Fi channel (1..13, 0 = off)"
+        range 0 13
+        default 0
+        help
+            BENCH OPTION. Sends HCI LE Set Host Channel Classification at boot, marking the LE
+            data channels inside the given 20 MHz Wi-Fi channel as bad (Wi-Fi 6 removes LE
+            channels 11..21, 26 of 37 stay). Bench 2026-10-22: the kit's phone streams got
+            worse with the S31 on air (about 71 % BLE airtime spread over the whole band).
+            Whether the S31 controller applies the classification to its BIGs is for the
+            bench to measure (Wi-Fi late packets with and without it).
+
+    config AURACAST_TX_BENCH_SUBGROUP_ROTATE
+        int "Bench: rotate the slots over the subgroups (subgroups layout, 0..3)"
+        depends on AURACAST_TX_LAYOUT_SUBGROUPS
+        range 0 3
+        default 0
+        help
+            BENCH / RECEIVER TEST ONLY. Subgroup i (BIS index i + 1) carries slot (i + n) mod
+            slots: its audio and its language / Program_Info move together. With 4 slots and
+            n = 3 the order is French, English, Greek, German. Separates 'the 4th BIS is out
+            of the receiver's reach' from 'something in that version' (bench 2026-10-22: one
+            speaker plays BIS 1-3 but never BIS 4 = French).
+
+    config AURACAST_TX_BASE_SINGLE_PDU
+        bool "Keep the BASE in one periodic advertising PDU (<= 214 octets, 190 encrypted)"
+        default y
+        help
+            RECEIVER COMPATIBILITY (best practice, on by default since 2026-10-24; research M4).
+            Shortens Program_Info in the BASE (common cap, UTF-8 boundaries, dropped below 4
+            octets) so the periodic advertising fits one AUX_SYNC_IND next to the BIGInfo, without
+            an AUX_CHAIN_IND (bench 2026-10-22: one receiver maker's app found a 201-octet BASE but not a
+            247-octet one). An encrypted BIG's BIGInfo is 24 octets longer: 190 then. The default
+            layout (2 broadcasts x 1 version, at most 83 octets) never reaches the limit, so its
+            BASE is unchanged. Without Program_Info, 5 subgroups take 181 octets; 6 take 216 and do
+            not fit (with the allocation LTV omitted: 180). The bcast log line 'BASE(n) x of y
+            octets' shows the result; a longer BASE is logged as a warning.
+
+    choice AURACAST_TX_PI_ASCII
+        prompt "Program_Info characters on air"
+        default AURACAST_TX_PI_UTF8
+        help
+            RECEIVER COMPATIBILITY (research section 4). Program_Info is UTF-8 by definition, but
+            an Auracast speaker we tested did not join a broadcast whose Public Broadcast Announcement carried a
+            Greek UTF-8 Program_Info (bench 2026-10-22; an ASCII one played). ASCII-safe =
+            Greek and Cyrillic transliterated ("O Thiasos"), Latin letters without accents,
+            other scripts left out (the language's English name when nothing is left). The
+            Broadcast_Name and the slot's stored texts are not changed. Default unchanged
+            (UTF-8) until we pick the show setting.
+
+        config AURACAST_TX_PI_UTF8
+            bool "UTF-8 as given (default)"
+        config AURACAST_TX_PI_ASCII_PBA
+            bool "ASCII-safe in the Public Broadcast Announcement only (BASE keeps UTF-8)"
+        config AURACAST_TX_PI_ASCII_ALL
+            bool "ASCII-safe in the PBA and in the BASE"
+    endchoice
+
+    config AURACAST_TX_ADV_RANDOM_ADDR
+        bool "Own static random address per advertising set (bench)"
+        default n
+        help
+            BENCH / RECEIVER COMPATIBILITY OPTION. By default every broadcast of a board
+            advertises from the public address and differs only by SID; an app that keys
+            broadcasts by address shows one of them (one receiver maker's app, bench 2026-10-22). With this
+            option each set gets its own static random address, derived from the public
+            address and the set number (the same after every boot).
+
+    config AURACAST_EXT_ADV_INTERVAL_MS
+        int "Extended advertising interval (ms)"
+        range 20 1000
+        default 100
+
+    config AURACAST_PA_INTERVAL_MS
+        int "Periodic advertising interval (ms)"
+        range 10 1000
+        default 100
+
+    config AURACAST_TX_BENCH_ADV_OFFSET_MS
+        int "Bench: add this many ms per advertising set to both intervals"
+        range 0 20
+        default 0
+        help
+            BENCH OPTION. Set n advertises every interval + n x offset (extended and periodic),
+            so two sets do not share a phase. Bench 2026-10-22: with 2 BIGs at 78 % one set was
+            never listed by one receiver maker's app; 100 ms intervals are a multiple of the 10 ms ISO
+            interval, so a set's advertising PDUs can keep meeting the BIS sub-events.
+
+    config AURACAST_TX_BENCH_ADV_PER_SET
+        bool "Bench: exact advertising intervals per set (periodic in 1.25 ms units)"
+        default n
+        help
+            BENCH OPTION; overrides the intervals, the offset and the range above. Bench
+            2026-10-22: with 2 BIGs at 78 % one set's periodic train (no random advDelay, unlike
+            extended advertising) phase-locked into the BIG events and was not received, and
+            moving both sets to 45/75 ms swapped which one failed. The defaults put the periodic
+            trains on odd multiples of 1.25 ms off the 10 ms grid (81.25-86.25 ms and
+            91.25-96.25 ms) and the extended advertising at 60-70 / 70-80 ms. For a second
+            board add about 5 ms (extended) and 3 units (periodic).
+
+    config AURACAST_TX_BENCH_EXT0_MIN_MS
+        int "Set 0 extended advertising, min (ms)"
+        depends on AURACAST_TX_BENCH_ADV_PER_SET
+        range 20 1000
+        default 60
+    config AURACAST_TX_BENCH_EXT0_MAX_MS
+        int "Set 0 extended advertising, max (ms)"
+        depends on AURACAST_TX_BENCH_ADV_PER_SET
+        range 20 1000
+        default 70
+    config AURACAST_TX_BENCH_EXT1_MIN_MS
+        int "Set 1 extended advertising, min (ms)"
+        depends on AURACAST_TX_BENCH_ADV_PER_SET
+        range 20 1000
+        default 70
+    config AURACAST_TX_BENCH_EXT1_MAX_MS
+        int "Set 1 extended advertising, max (ms)"
+        depends on AURACAST_TX_BENCH_ADV_PER_SET
+        range 20 1000
+        default 80
+    config AURACAST_TX_BENCH_PA0_MIN_UNITS
+        int "Set 0 periodic advertising, min (1.25 ms units)"
+        depends on AURACAST_TX_BENCH_ADV_PER_SET
+        range 6 800
+        default 65
+    config AURACAST_TX_BENCH_PA0_MAX_UNITS
+        int "Set 0 periodic advertising, max (1.25 ms units)"
+        depends on AURACAST_TX_BENCH_ADV_PER_SET
+        range 6 800
+        default 69
+    config AURACAST_TX_BENCH_PA1_MIN_UNITS
+        int "Set 1 periodic advertising, min (1.25 ms units)"
+        depends on AURACAST_TX_BENCH_ADV_PER_SET
+        range 6 800
+        default 73
+    config AURACAST_TX_BENCH_PA1_MAX_UNITS
+        int "Set 1 periodic advertising, max (1.25 ms units)"
+        depends on AURACAST_TX_BENCH_ADV_PER_SET
+        range 6 800
+        default 77
+
+    config AURACAST_TX_BENCH_ADV_RANGE_MS
+        int "Bench: allowed range above each interval (ms; itvl_max - itvl_min)"
+        range 0 50
+        default 0
+        help
+            BENCH OPTION. 0 = the controller must use exactly the interval. A range lets it choose
+            an interval that suits its schedule (extended and periodic advertising).
+
+endmenu

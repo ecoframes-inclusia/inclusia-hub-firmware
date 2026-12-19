@@ -1,0 +1,5 @@
+# H4 macOS experiment (docs/research/p4-usb-8ch.md section 2): the 8-channel card as 7.1 wide
+# (FL FR FC LFE BL BR FLC FRC), "Inclusia Hub 8ch W", PID 0x8204. Play files tagged 7.1(wide).
+# Usage: tools\idf.ps1 fw-p4-hub -Variant usb8wide,usbcheck build
+CONFIG_HUB_USB_CHANNELS=8
+CONFIG_HUB_USB_LAYOUT_WIDE=y

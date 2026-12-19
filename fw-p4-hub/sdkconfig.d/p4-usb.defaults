@@ -1,0 +1,15 @@
+# p4-usb's fragment for every fw-p4-hub build.
+#
+# The main task's stack: 3584 (ESP-IDF's default) -> 6144 bytes. Bench 2026-10-05
+# (measurements/adr20-exp2-2026-10-05.md): image 5ff7efe boot-looped with "Stack protection fault" in task
+# main, 28 bytes past the 3584-byte stack, in hub_storage's start-up scan of the microSD (sf_recover ->
+# readdir -> FatFs -> sdmmc DMA -> cache writeback), before usb_audio_start(). The cause is on main, not in
+# the USB card: show_profile_t grew with ADR-0019's phone streams (bedfddd), and hub_app's start sequence
+# holds one on the main task's stack, so its frame went from 1232 to 1776 bytes (objdump of the images)
+# while the rest of that chain stayed the same; main's own show build (mcast,mcastdirect,usbauto,rev_lt_v3)
+# has the 1776-byte frame too. 6144 leaves about 2.5 KB on the path that overran (+2560 bytes of internal
+# RAM). usbcheck builds log the margin measured on the board ("main task stack: N of 6144 bytes never
+# used ..."). Here because usb_audio is started from that task in every build; the lasting fix (the profile
+# off the main stack, the size in sdkconfig.defaults) is p4-core's. Remove
+# these lines once sdkconfig.defaults sets at least this much.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144

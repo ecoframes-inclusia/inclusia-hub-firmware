@@ -1,0 +1,3 @@
+# Receiver compatibility (Phase 0): each mono BIS announced as Front Left | Front Right instead of
+# Mono Audio (ADR-0002). Strictly that means 2 channels per frame block; compare with a FL-only image.
+CONFIG_AURACAST_TX_MONO_AS_FLFR=y

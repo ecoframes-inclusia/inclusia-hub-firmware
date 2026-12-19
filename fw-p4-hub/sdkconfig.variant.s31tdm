@@ -1,0 +1,22 @@
+# The S31 TDM buses (p4-audio, the decision of 2026-10-24; runbook docs/runbooks/p4-audio-s31tdm.md).
+# BENCH ONLY until the bench passes it. The P4 show firmware sends the film to the S31 boards over TDM, our
+# layout Option A (each S31 sends 4 languages, 2 BIGs x 2 BIS): bus A = I2S0 on GPIO 20/21/22 -> S31 board A slots 0-3,
+# bus B = I2S1 on GPIO 2/3/4 -> S31 board B slots 0-3; Philips TDM, 4 x 32-bit slots, 24-bit samples left-aligned,
+# BCLK 6.144 MHz, one APLL at 98.304 MHz (MCLK 1024 fs) for both buses: the format of Test 3.1b step 2. The control
+# links stay on 23/5 and 32/33. Needs the 16-wide 24-bit path: put s31tdm after usb16.
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,s31tdm,rev_lt_v3 build   (the kit, P4 before v3.0)
+CONFIG_AUDIO_HUB_S31TDM=y
+# The dev kit has one S31 (board A on bus A): the profile's board B slots 0-1 also go to bus A slots 2-3, so USB 1-4
+# of the default profile reach it. Automatic: on only while the profile has a board B broadcast (off for
+# kit_one_s31.ini, all four on board A); the UART console's "hub fold on|off" overrides it until the next profile
+# apply. Remove this line once two S31 boards are wired.
+CONFIG_AUDIO_HUB_S31TDM_ONE_BOARD=y
+# UART console commands (H1): hub lat [auracast|local <us>], hub tdm, hub fold on|off.
+CONFIG_AUDIO_HUB_S31TDM_CONSOLE=y
+# stereo-src (2026-10-31, bench m1r8E): the task watchdog does not check core 0's idle task. Core 0 is the
+# audio core (hub_audio) and audio_hub watches itself (its watchdog part, the behind/late/load counters and the stall
+# lines). With 8 stereo pairs core 0 had no idle time for 5 s, and each time the watchdog's interrupt printed its
+# register dump on core 0 (about 1 KB at 115200 baud, 100 ms): 100 ms of silence on every output, the TDM buses, USB
+# and the encoder link (bench 1031 hub-serial.log 06:09-06:20, 14 dumps). Every task registered with the watchdog and
+# core 1's idle task stay checked. Into the show line only with a bench run of the show set.
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=n

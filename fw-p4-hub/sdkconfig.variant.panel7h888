@@ -1,0 +1,19 @@
+# On top of panel7h: the UI on an RGB888 frame buffer, sent as RGB888 (in = out), with exactly the settings of the
+# bench probe's P1, the only (H) setting seen working (2026-11-01 18:04: colour bars, arrow up as the box is
+# mounted): 2 lanes x 1250 Mbps, 80 MHz, porches 64, burst + sync pulses, DSI bus first, Waveshare's MCU power-up.
+# The (H) is confirmed only with RGB888 (probe P1); RGB565 (panel7h) flashed white on 18:20. Costs: frame buffer
+# 2700 KB PSRAM, about 163 MB/s of PSRAM reads (1280x720x3 at 59 Hz) instead of 109, draw buffers 2 x 300 KB PSRAM;
+# the boot line prints them. Less PSRAM: add panel7h60 (60 MHz, about 122 MB/s).
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h888 build
+CONFIG_HUB_UI_7H_RGB888=y
+# As panel7a: the CPU copies into the frame buffer (no 2D-DMA transaction pool in internal RAM) and the DSI ISR
+# handler runs from flash (the DSI objects may leave internal RAM).
+# CONFIG_HUB_UI_DPI_DMA2D is not set
+# CONFIG_LCD_DSI_ISR_HANDLER_IN_IRAM is not set
+# Colours: LVGL's RGB888 (B, G, R in memory) is what the DSI bridge reads: the probe's P1, written that way, showed
+# the red square red (seen at 18:25). No red/blue swap.
+# Speed (bench 18:40: the CPU copy into the 2.7 MB frame buffer was seen drawing line by line): LVGL draws straight
+# into the frame buffer (direct mode): no draw buffers, no copy, the least PSRAM traffic.
+CONFIG_HUB_UI_7H_DIRECT=y
+# Each render starts at the panel's vsync (bench 18:45: a line moving top to bottom while drawing).
+CONFIG_HUB_UI_7H_VSYNC=y

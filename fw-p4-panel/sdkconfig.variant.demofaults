@@ -1,0 +1,4 @@
+# On top of demo: the faults answer (S31 #2 lost, clipping, a silent version, Ethernet down) and the show's in turn, a minute
+# each, so the pages' warnings can be looked at. Bench only.
+#   tools\idf.ps1 fw-p4-panel -Variant demo,demofaults,rev_lt_v3 build
+CONFIG_PANEL_DEMO_ROTATE_S=60

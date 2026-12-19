@@ -1,0 +1,5 @@
+# ESP32-P4 chips before revision 3.0: the Waveshare kits of 2026 (chip v1.3). As fw-p4-hub's variant. The third kit's own
+# revision is read from its first boot log (plan step 5): we expect v1.3.
+CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y
+CONFIG_ESP32P4_REV_MIN_300=n
+CONFIG_ESP32P4_REV_MIN_100=y

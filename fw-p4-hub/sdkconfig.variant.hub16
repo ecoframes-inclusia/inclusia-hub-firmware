@@ -1,0 +1,5 @@
+# Bench: the 16-channel 24-bit hub path (ADR-0020 point 2, p4-audio/hub16-path): 16 USB inputs through the
+# router, up to 12 phone-only feeds. Needs the 16-channel card:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16x24,hub16,rev_lt_v3 build
+# Not a show build until the bench has passed it (runbook docs/runbooks/p4-audio-hub16.md).
+CONFIG_AUDIO_HUB_WIDE16=y

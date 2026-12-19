@@ -1,0 +1,21 @@
+dependencies:
+  espressif/esp_audio_codec:
+    component_hash: a5b9275af74247e3ce536d16a7080e4d77207a185b63e1bea368eb4d57176c2b
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=4.4'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 2.6.2
+  idf:
+    source:
+      type: idf
+    version: 6.2.0
+direct_dependencies:
+- espressif/esp_audio_codec
+- idf
+manifest_hash: 1b50e3c639b8b006152fa08bb61d94f2b8b8357d7c58952a5ab08052d2630238
+target: esp32p4
+version: 3.0.0

@@ -1,0 +1,19 @@
+# The kit's show build's USB card since ADR-0021 (H2 dropped, 2026-10-05): the 8-channel High-Speed card
+# "Inclusia Hub 8ch" (7.1, 303A:8202) on USB-A port 1 (5 V-safe link), the same card as usb8. Until
+# p4-usb/show16 (2026-10-07) this build also offered the 4-channel Full-Speed card on H2 in turn
+# (ADR-0011, docs/decisions/0011-usb-auto-card.md); the name stays because every show-build command uses it:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,rev_lt_v3 build   (the kit's show build)
+#   tools\idf.ps1 fw-p4-hub -Variant usbauto,usbcheck build                       (H4 pattern check)
+# The show build of the High-Speed card since bench round 4 (2026-10-03, image C; research section 7.4.3,
+# runbook docs/runbooks/p4-usb-h4.md section 15): the safety net for the laptop's "bad mode" (Windows
+# leaves 1 ms slots empty under load on the Balanced power plan) is part of it: concealment (each empty
+# 1 ms slot filled with the last 1 ms received, formerly variant usbconceal) and p4-audio's 16 ms input
+# cushion with the catch-up trim and the +900 Hz feedback boost (formerly variant usbcushion; the 8 ms
+# more come out of T's budget: P 460 instead of 468 at T 500). The show laptop runs the High performance
+# power plan, under which the laptop left no slot empty in round 4. For comparisons: variant usbbare after
+# usbauto turns all four off (round 4's image A); usbbare,usbconceal = image B.
+CONFIG_HUB_USB_CHANNELS=8
+CONFIG_HUB_USB_GAP_FILL=y
+CONFIG_HUB_USB_TARGET_MS=16
+CONFIG_AUDIO_HUB_USB_CUSHION=y
+CONFIG_AUDIO_HUB_USB_FB_BOOST_HZ=900

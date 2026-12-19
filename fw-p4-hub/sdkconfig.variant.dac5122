@@ -1,0 +1,9 @@
+# The PCM5122 line out (p4-audio, 2026-10-31; runbook docs/runbooks/p4-audio-dac5122.md). BENCH ONLY until tests B and
+# D pass; never in the show line before that. The Waveshare PCM5122 Audio Board (A) on single jumper wires (never on
+# the header itself): DIN = GPIO26 (bus B = I2S1 as a TDM slave of bus A's clocks), BCK = GPIO27 (a copy of bus A's
+# BCLK), LRCK = bus A's WS wire (GPIO21, a Y jumper), I2C 0x4C on GPIO7/8. Needs s31tdm (bus A a 4-slot TDM master)
+# and bus B without pins (enccard / enctest): put it after them, e.g. the show line + dac5122.
+CONFIG_AUDIO_HUB_LINE_OUT=y
+# The hub stream it plays (1 = the first broadcast's version) and its level (dB below the HAT's 2.1 V RMS full scale).
+CONFIG_AUDIO_HUB_LINE_OUT_STREAM=1
+CONFIG_AUDIO_HUB_LINE_OUT_LEVEL_DB=-6

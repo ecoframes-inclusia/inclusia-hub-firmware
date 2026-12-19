@@ -1,0 +1,2 @@
+# High reliability: 24_2_2 (RTN 4, 43.4 % airtime per board with two boards; study p.11, p.20).
+CONFIG_AURACAST_TX_HIGH_RELIABILITY=y

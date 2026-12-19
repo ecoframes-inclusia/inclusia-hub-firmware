@@ -1,0 +1,3 @@
+# ADR-0041, bench: the hub's side of the panel link on (hub_panel, one task on core 1: UART3, TX GPIO6, RX GPIO36, set in hub_panel.c). Layered on the show set until the film test (point 7); the show line gains it only after. The baud must equal the panel's CONFIG_PANEL_LINK_BAUD (921600 on panel/skeleton 6a2601db) until T2 chooses.
+CONFIG_HUB_PANEL_ENABLE=y
+CONFIG_HUB_PANEL_BAUD=921600

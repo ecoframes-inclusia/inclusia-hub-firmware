@@ -1,0 +1,12 @@
+# Concealment (docs/research/usb_device_uac.md sections 7.4.2-7.4.3, runbook docs/runbooks/p4-usb-h4.md
+# sections 14-15): the High-Speed card fills each 1 ms slot the laptop leaves empty with a copy of the last
+# 1 ms received, about 375 us after the packet was due (at most 8 slots per gap), so the laptop's "bad
+# mode" (empty slots for minutes, the audio never sent later) no longer runs the FIFO dry. The 5 s
+# "USB in" line ends with "gap fill: N slots filled in G gaps (extra, over 8 slots)" and "slots missing ..."
+# (research section 7.8; the old "unfilled" figure was the handler's jitter and left the line 2026-10-09).
+# PART OF usbauto AND usb8 since bench round 4 (2026-10-03): with them this file changes nothing; it is
+# kept so round 4's build commands still work, to add the fill to another High-Speed build (the default
+# 4-channel card, usb8wide), and after usbbare for round 4's image B:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,usbbare,usbconceal,rev_lt_v3 build
+# Not with usbfb4 (round 4's image D: the fill could not keep up; usb_audio.c refuses the pair).
+CONFIG_HUB_USB_GAP_FILL=y

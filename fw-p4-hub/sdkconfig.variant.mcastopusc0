@@ -1,0 +1,8 @@
+# Bench TEST of Opus complexity 0 on the phone streams (docs/multicast.md "Sixteen channels: what an encode costs,
+# where it runs, when a stream comes back", 2026-10-09): on the PC at 128 kbit/s 0.77-0.85 of complexity 2's encoder
+# time, the noise-to-mask ratio 0.5-2 dB worse (film mix -16.2 against -18.3 dB, music -18.6 against -19.3), still
+# far better than complexity 2 at 64 kbit/s (-11.3 dB). The lever if the 16-channel image cannot fit its streams at
+# 128 kbit/s; compare with mcastopusc1 (0.89-0.93, the same sound). With the 16-channel bench build:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,mcastlaptop,noui,mcastshare,mcastbr128,mcastopusc0,rev_lt_v3 build
+# Never a show build until the bench has measured it; the Kconfig default stays 2.
+CONFIG_HUB_MCAST_COMPLEXITY=0

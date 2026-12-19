@@ -1,0 +1,4 @@
+# On top of the (H) UI variants: pages change by a jump instead of a slide (a slide redraws the whole page every
+# frame while it moves, the costliest thing the screen does). The look of each page is unchanged; our choice.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h888,panel7h60,panel7h2fb,panel7hjump build
+CONFIG_HUB_UI_PAGE_JUMP=y

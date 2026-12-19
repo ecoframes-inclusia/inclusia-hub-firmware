@@ -1,0 +1,209 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Auracast audio path"
+    config AURACAST_ASRC_HW_ONLY
+        bool "Require the S31 hardware ASRC for 48->24 kHz (no software fallback)"
+        default n
+        help
+            With this off, esp_asrc picks the hardware block when available and falls back
+            to its software resampler otherwise (study p.37: ESP_ASRC_PERF_TYPE_HW_ONLY).
+
+    config AURACAST_TX_BENCH
+        bool "Bench image: 24-bit TDM input check and LC3/Opus load ladder (never a show)"
+        default n
+        help
+            Replaces the audio path with tx_bench.c: the S31 as I2S TDM slave on the P4's bus A
+            (ADR-0021), a per-slot check of the P4 tdmtest pattern, a synthetic 24-bit source,
+            and N LC3 + M Opus encodes set from the UART console, with CPU, timing and Bluetooth
+            counters every 5 s. tx_app, the control link and the broadcast run as usual.
+            docs/runbooks/s31-audio-tdm24-bench.md. Set only by the bench variants.
+
+    # Defined in every build (tx_bench.c compiles in every build); used only by the bench image.
+    menu "Bench image settings"
+        visible if AURACAST_TX_BENCH
+
+        config AURACAST_TX_BENCH_TDM_SLOT_BITS
+            int "TDM slot width at boot: 32 (4 x 32 bits, BCLK 6.144 MHz) or 24 (4 x 24, 4.608 MHz)"
+            range 24 32
+            default 32
+            help
+                24 or 32 only (a static assert refuses the rest). The console's "tdm 24" / "tdm 32"
+                switches without a reflash.
+
+        config AURACAST_TX_BENCH_LC3_BOOT
+            int "LC3 encodes at boot"
+            range 0 4
+            default 2
+
+        config AURACAST_TX_BENCH_OPUS_BOOT
+            int "Opus encodes at boot"
+            range 0 4
+            default 0
+
+        config AURACAST_TX_BENCH_OPUS_CORE
+            int "Core of the Opus encodes at boot"
+            range 0 1
+            default 0
+            help
+                0: every Opus encode in the core-0 Opus task, 1: in the core-1 task (the console's
+                "opus split <n>" puts the first n on core 1). With the PIE assembly library
+                (ESP_AUDIO_CODEC_S31_USE_ASM) Opus always runs on core 1: the S31 has the PIE on core 1
+                only and ESP-IDF moves a task that uses it there. LC3 uses PIE in both libraries, so the
+                LC3 task is always on core 1 (CONFIG_AURACAST_ENCODER_CORE).
+
+        config AURACAST_TX_BENCH_OPUS_SLACK
+            int "Opus frames a stream may queue besides the one due (20 ms each)"
+            range 0 2
+            default 1
+            help
+                A stream whose task falls further behind drops its oldest frames (counted, STEP FAIL)
+                instead of running on and starving the idle task of its core (the task watchdog). 1 =
+                at most 40 ms of extra delay; the console's "opus slack 0-2" changes it.
+
+        choice AURACAST_TX_BENCH_RS
+            prompt "48 -> 24 kHz for LC3 at 24 kHz, at boot"
+            default AURACAST_TX_BENCH_RS_HALF
+            help
+                The console's "lc3 rs half|asrc" switches without a reflash.
+
+            config AURACAST_TX_BENCH_RS_HALF
+                bool "Half-band decimator (dsp_util, 87 taps), only on the channels encoded"
+            config AURACAST_TX_BENCH_RS_ASRC
+                bool "esp_asrc, all 4 channels in one 32-bit instance (images A-D, about 32 % of core 1)"
+        endchoice
+
+        config AURACAST_TX_BENCH_CLIP
+            bool "Clip source: pre-encoded LC3 frames from the clip partition, looped (no encoder)"
+            default n
+            help
+                The LC3 task sends one frame per broadcast slot and tick from the "clip" data partition
+                (clip/partitions_clip.csv; format tx_clip.h, made on the PC by clip/make_clip.py with
+                liblc3) instead of encoding: real programme audio on air at no encoder cost. The clip's
+                rate, frame length and size must be the broadcast's (24 kHz / 10 ms / 60 octets for
+                24_2_x, 48 kHz / 10 ms / 100 octets for 48_2_x). The boot
+                source is "clip"; the console's "src synth|tdm|auto" goes back to the encoders and
+                "src clip" returns. Set only by the bench variant clip.
+
+        config AURACAST_TX_BENCH_CLIP_FILE
+            string "Clip file to flash with the app (absolute path)"
+            depends on AURACAST_TX_BENCH_CLIP
+            default ""
+            help
+                Copied into the build folder and flashed to the clip partition with the app
+                (flasher_args.json, so flash.ps1 -FromDir writes it too). The build stops if it is missing.
+
+    endmenu
+
+    config AURACAST_TX_TDM_IN
+        bool "Show input from the P4's TDM bus A (4 slots, 24 bits) instead of I2S stereo"
+        default n
+        depends on !AURACAST_TX_BENCH
+        help
+            The show path takes the film live from bus A of ADR-0021: the S31 as I2S TDM slave, 4 slots of
+            24 bits at 48 kHz on the P4's clock, on the I2S input's three pins. The ADR-0004 drift
+            controller keeps the input ring at its level (480 +-1 frames a tick, all 4 slots stretched to
+            480 by cubic interpolation), and each on-air slot gets one LC3 encoder at the broadcast's rate
+            (48 kHz as received, 24 kHz through the half-band 48 -> 24 per slot). Names, languages,
+            start/stop and the input choice stay with tx_app and the P4 (the link). tx_audio.h, the
+            additions of 2026-10-24; docs/runbooks/s31-audio-tdmin.md. Set only by the variant tdmin.
+
+    menu "TDM show input settings"
+        visible if AURACAST_TX_TDM_IN
+
+        config AURACAST_TX_TDM_SLOT_BITS
+            int "TDM slot width: 32 (4 x 32 bits, BCLK 6.144 MHz) or 24 (4 x 24, 4.608 MHz)"
+            range 24 32
+            default 32
+            help
+                24 or 32 only (a static assert refuses the rest). 32 is what the P4 sends (ADR-0021) and
+                what the bench received bit-exact for 10 minutes on 2026-10-23.
+
+        config AURACAST_TX_TDM_ENCODERS
+            int "LC3 encoders at most (one per on-air slot; slots taking the same TDM slot share one)"
+            range 1 6
+            default 4
+            help
+                The encoder budget of core 1 (LC3 uses the PIE, which the S31 has on core 1 only): about
+                2.4 ms per 10 ms frame at 48 kHz and 2.2 ms at 24 kHz with the code in flash (bench image
+                A, 2026-10-22), less with AURACAST_TX_BENCH_LC3_IRAM. On-air slots beyond the budget send
+                the silence frame (counted in the 5 s line). 4 for Option A (2 x 2 at 48 kHz), 3 for its
+                fallback, up to 6 for Option B (24 kHz, when bcast carries 6 slots).
+
+        config AURACAST_TX_TDM_CORE0_ENCODERS
+            int "Of those, encoders on core 0 (liblc3, beside the Bluetooth controller)"
+            range 0 3
+            default 0
+            help
+                esp_audio_codec's LC3 uses the PIE, and ESP-IDF moves any task that runs a PIE instruction
+                on core 0 to core 1; so encoders on core 0 use liblc3 (Google, plain C with float, vendored in
+                liblc3/). The last encoders go to core 0: with 4 encoders and 2 here, on-air slots 0-1 are
+                encoded on core 1 and 2-3 on core 0. Core 1 still paces everything and makes every
+                bcast_push_frame: it hands each 10 ms block to core 0 and sends core 0's frame
+                AURACAST_TX_TDM_CORE0_LAG blocks later; a frame core 0 did not finish by then goes out as the
+                silence frame (counted, STATE core0-late).
+
+        config AURACAST_TX_TDM_CORE0_LAG
+            int "Blocks (10 ms) core 0 has for a frame"
+            range 1 2
+            default 1
+            help
+                1: core 0 encodes block n while core 1 works on block n+1, so its slots go on air 10 ms after
+                the input; a tick on which core 1 catches up (two blocks at once) costs core 0's slots one
+                frame. 2: 20 ms, and catch-up ticks cost nothing.
+
+        config AURACAST_TX_TDM_ALIGN_SLOTS
+            bool "Delay the core-1 slots by the same lag (every slot the same latency)"
+            default y
+            help
+                The P4 compensates one path latency per board, not per slot (2026-10-24), so by default
+                the core-1 frames wait AURACAST_TX_TDM_CORE0_LAG blocks too and every slot of the board has
+                the same latency. Only with encoders on core 0.
+
+        config AURACAST_TX_TDM_LIBLC3_ALL
+            bool "liblc3 for the core-1 encoders too (bench: compare with esp_audio_codec)"
+            default n
+            help
+                The core-1 encoders use liblc3 instead of esp_audio_codec: the 5 s line then shows liblc3's
+                time per frame on core 1 next to core 0's.
+
+        config AURACAST_TX_TDM_DMA_FRAMES
+            int "Frames per DMA buffer (the input chunk; 240 = 5 ms)"
+            range 120 240
+            default 240
+            help
+                The drift controller's level target is 2 ticks + one chunk + a quarter tick (1320 frames,
+                27.5 ms at 240), so a tick that needs two frames (a late cycle, an extra SDU) still finds
+                them; smaller chunks lower that by up to 2.5 ms. The DMA keeps about 20 ms in flight.
+                A multiple of 8 keeps each DMA buffer whole 128-byte lines, so ESP-IDF does not change the
+                buffer (the receiver checks it at start and logs a mismatch).
+
+        config AURACAST_TX_TDM_SLOT_TAGS
+            bool "Slot tags: find the frame start from the hub's tags and re-frame (32-bit slots)"
+            default y
+            help
+                Contract addition (docs/research/integ-tdm-s31.md section 7, 2026-10-27): the hub puts
+                0xA0 | k into the low byte of slot k. tdm_rx finds slot 0 in every DMA chunk, re-frames the
+                stream when it moved (after 4 chunks in a row at the new place), clears the tags before any
+                use and logs "tags ok|none|BAD, slot 0 at word <n>, moves <m>". Without tags (an older hub)
+                every chunk passes unchanged. 32-bit slots only (24-bit slots have no free byte).
+    endmenu
+
+    # Shared by the bench image and the TDM show input (the names stay the bench's: variants lc3iram and
+    # lc3iramall set them).
+    choice AURACAST_TX_BENCH_LC3_IRAM
+        prompt "LC3 encoder code in internal RAM"
+        default AURACAST_TX_BENCH_LC3_IRAM_OFF
+        depends on AURACAST_TX_BENCH || AURACAST_TX_TDM_IN
+        help
+            linker.lf in this component: the LC3 encoder's code from internal RAM instead of flash
+            (a 16 KB instruction cache against about 67 KB of encoder code). It costs heap; the 5 s
+            heap line shows what is left. Set only by the bench variants lc3iram / lc3iramall.
+
+        config AURACAST_TX_BENCH_LC3_IRAM_OFF
+            bool "Off: in flash"
+        config AURACAST_TX_BENCH_LC3_IRAM_HOT
+            bool "Hot part: MDCT, hotspots, assembly kernels (about 26 KB)"
+        config AURACAST_TX_BENCH_LC3_IRAM_ALL
+            bool "All of the LC3 encoder (about 67 KB)"
+    endchoice
+endmenu

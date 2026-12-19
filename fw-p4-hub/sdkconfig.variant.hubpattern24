@@ -1,0 +1,12 @@
+# The laptop's 24-bit pattern checked on the router's 32-bit outputs (p4-audio, 2026-10-15, our DAC
+# question; docs/runbooks/p4-audio-pattern24.md): one "hub pattern24" line every 5 s with ok / bad / near / jumps /
+# silent / low_byte / trunc16 / mask over the four broadcasts and the twelve phone feeds (identity route: output
+# k = USB k + 1, unity). Bench only, never a show build; the buses, phones and speaker carry the pattern.
+# After usb16 (this file switches off what usb16 turns on and what would change a sample on the way):
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,mcastlaptop,noui,mcastshare,mcastbr128,mcastopusc1,hubpattern24,rev_lt_v3 build
+CONFIG_AUDIO_HUB_PATTERN24=y
+# usb16's catch-up trim (a 5 ms crossfade that skips frames) and feedback boost (+900 Hz): off
+CONFIG_AUDIO_HUB_USB_CUSHION=n
+CONFIG_AUDIO_HUB_USB_FB_BOOST_HZ=0
+# usb16's concealment (an empty 250 us slot filled with a copy of the last one): off, a lost slot shows as a jump
+CONFIG_HUB_USB_GAP_FILL=n

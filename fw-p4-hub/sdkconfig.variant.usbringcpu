@@ -1,0 +1,6 @@
+# Bench A/B (core16, docs/research/usb_device_uac.md section 7.9): the 16-channel card's input ring moved by the
+# CPU through the L2 cache, as before core16, instead of by GDMA copies (CONFIG_HUB_USB_RING_DMA, on by default in
+# the headless 16-channel build). Everything else as the image it is added to; the USB interrupt and read path stay
+# in internal RAM (CONFIG_AUDIO_HUB_HOT_IRAM).
+# Usage: tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,mcastlaptop,noui,mcastshare,mcastbr128,usbringcpu,rev_lt_v3 build
+CONFIG_HUB_USB_RING_DMA=n

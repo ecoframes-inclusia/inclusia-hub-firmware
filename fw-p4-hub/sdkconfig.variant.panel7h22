@@ -1,0 +1,7 @@
+# On top of panel7h,panel7h888 (after them; instead of panel7h60 / panel7h30): the (H) scanned at a 30 MHz pixel clock,
+# 22 Hz, about 62 MB/s of PSRAM reads for the 2.7 MB RGB888 frame buffer (60 MHz: 124 MB/s; 40 MHz = panel7h30: 82).
+# The scan-out runs all the time, film or not, and its PSRAM traffic broke the show audio at 60 MHz (bench 2026-11-01
+# 20:20: 21234 TDM underruns in 5 min with two frame buffers). The panel must be seen to accept 22 Hz (no flicker,
+# no black screen); LVGL keeps drawing at most 20 frames a second.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h888,panel7h22 build
+CONFIG_HUB_UI_DPI_CLOCK_MHZ=30

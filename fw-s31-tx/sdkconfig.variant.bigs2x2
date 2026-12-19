@@ -1,0 +1,2 @@
+# Bench: 2 broadcasts x 2 versions (subgroups, one BIS each) = 4 from one board.
+CONFIG_AURACAST_TX_SLOTS_PER_BIG=2

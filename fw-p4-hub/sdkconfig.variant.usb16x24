@@ -1,0 +1,14 @@
+# ADR-0020 bench experiment 2 (not for shows): one 16-channel UAC2 High-Speed card, 24-bit / 48 kHz
+# (4-byte subslots), a packet every 250 us (data endpoint bInterval 2, 832 B at most), asynchronous
+# feedback every microframe, "Inclusia Hub 16ch" 303A:8206 (docs/research/usb_device_uac.md section 7.6).
+# Alone the hub behind it stays 8 channels x 16 bit (USB 1-8, the top 16 bits; USB 9-16 and the low 8 bits
+# reach only the pattern check, add usbcheck); with our variant hub16 after it, audio_hub's wide path
+# takes all 16 channels x 24 bits through the card's 32-bit read (p4-usb/show16). TinyUSB's FIFO holds
+# 10.7 ms of this card: target 3 ms. No concealment, no cushion: a lost packet must show. The show-grade
+# 16-channel card with both is variant usb16; the 8-channel card stays the show build.
+# Usage (bench, runbook p4-usb-h4.md section 17):
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16x24,usbcheck,rev_lt_v3 build
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16x24,hub16,usbcheck,rev_lt_v3 build   (16 x 24 bit to the hub)
+CONFIG_HUB_USB_CHANNELS=16
+CONFIG_HUB_USB_CARD16=y
+CONFIG_HUB_USB_TARGET_MS=3

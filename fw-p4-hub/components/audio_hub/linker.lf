@@ -1,0 +1,204 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+# core16 (2026-10-09, Kconfig AUDIO_HUB_HOT_IRAM, docs/research/p4-audio-core16-2026-10-09.md): what the audio task
+# runs every 5 ms block, in internal RAM instead of flash. The ESP32-P4's two cores share one L2 cache for flash and
+# PSRAM; the phone encoders on core 1 evict it, and then every block of the audio task on core 0 waits for flash.
+# Only the per-block functions: internal RAM is the DMA-capable RAM the microSD and the rest of the image need, so
+# setup, control-task and getter functions stay in flash. The router's per-block functions go to the P4's SPM
+# (8 KB, not heap) through ROUTER_HOT in router.c. Off (the default outside the headless 16-channel build):
+# everything stays in flash, as before.
+# taps-cost (2026-10-26): the s31tdm build's per-block functions too. Its 24-bit line and TDM blocks
+# (hub_delay_line32_*, hub_tdm_feed/pack/meter_add and meter_bus, tdm_prepare) ran from flash every block until then,
+# on bench-7d too (its "delay line" part 0.8-1.0 ms of the slow blocks); about 2.3 KB more internal RAM, 0.45 KB more
+# with the cost line (riscv32 -O2 sizes; the out-of-line static meter_bus listed by name, the other helpers inlined).
+# block-cost (2026-10-26): hub_tdm_pack_meter (tdm_prepare's one pass, 1.2 KB) and its out-of-line acc_into; meter_bus
+# is inlined into hub_tdm_meter_add now, which the block no longer calls (an entry without a section is ignored).
+# tdm-pause (2026-10-27): the TDM writes go through hub_pause_write_block() (hub_pause_next() for each bus, then
+# tdm_write()); the pause's stop, restart and wait run once a pause and stay in flash.
+# pair-cost2 (2026-10-31): the pace tracker (hub_pace, whole object, about 0.2 KB), the input's lag calls and the
+# audio task's pace step, every block while stereo pairs are sent.
+# line-cost (2026-11-05, bench bisect: router +35 us a block from hall-pair's flash helpers): hub_line_fill_usb (0.26 KB),
+# every block while the line out plays USB channels. hub_line_sel_begin/end and hub_line_pick_unpack/pack stay in flash
+# (about 0.74 KB): line_fill_block() calls them only in the 4 blocks of a source change (hub_line_sel_steady()).
+
+[mapping:audio_hub_hot]
+archive: libaudio_hub.a
+entries:
+    if AUDIO_HUB_HOT_IRAM = y:
+        hub_feed (noflash)
+        hub_input: hub_input_block (noflash)
+        hub_input: hub_input_level (noflash)
+        hub_input: hub_input_take_pos (noflash)
+        hub_input: hub_input_take_rate (noflash)
+        hub_input: hub_input_splice (noflash)
+        hub_input: hub_input_fade (noflash)
+        hub_input: hub_input_splice32 (noflash)
+        hub_input: hub_input_fade32 (noflash)
+        hub_input: hub_input_widen16 (noflash)
+        hub_input: keep_fall (noflash)
+        hub_input: finish_event (noflash)
+        hub_input: trim (noflash)
+        hub_input: rate_open (noflash)
+        hub_input: rate_close (noflash)
+        hub_input: rate_block (noflash)
+        hub_delay: hub_delay_line_write (noflash)
+        hub_delay: hub_delay_line_read (noflash)
+        hub_delay: hub_delay_reader_settled (noflash)
+        hub_delay: hub_delay_line_spans (noflash)
+        hub_delay: hub_delay_line_commit (noflash)
+        hub_delay: hub_delay_line32_read_split (noflash)
+        hub_delay: hub_delay_line32_spans (noflash)
+        hub_delay: hub_delay_line32_commit (noflash)
+        hub_tdm: hub_tdm_feed (noflash)
+        hub_tdm: hub_tdm_delay (noflash)
+        hub_tdm: hub_tdm_join (noflash)
+        hub_tdm: hub_tdm_pack (noflash)
+        hub_tdm: hub_tdm_from_stereo16 (noflash)
+        hub_tdm: hub_tdm_meter_add (noflash)
+        hub_tdm: meter_bus (noflash)
+        hub_tdm: hub_tdm_pack_meter (noflash)
+        hub_tdm: acc_into (noflash)
+        hub_stall: hub_stall_block (noflash)
+        hub_stall: hub_stall_held (noflash)
+        hub_stall: hub_stall_cause (noflash)
+        hub_stall: record (noflash)
+        hub_stall: close_second (noflash)
+        hub_fb: hub_fb_update (noflash)
+        hub_fb: p_part (noflash)
+        hub_jobs: hub_jobs_block_begin (noflash)
+        hub_jobs: hub_jobs_block_end (noflash)
+        hub_jobs: hub_jobs_add (noflash)
+        hub_jobs: hub_jobs_proc_us (noflash)
+        hub_jobs: hub_jobs_bucket (noflash)
+        hub_jobs: stat_add (noflash)
+        hub_jobs: window_open (noflash)
+        audio_hub: hub_audio_task (noflash)
+        audio_hub: read_input (noflash)
+        audio_hub: in_available (noflash)
+        audio_hub: in_read (noflash)
+        audio_hub: update_feedback (noflash)
+        audio_hub: route_block (noflash)
+        audio_hub: route_wide (noflash)
+        audio_hub: feed_taps (noflash)
+        audio_hub: any_tap (noflash)
+        audio_hub: any_tap32 (noflash)
+        audio_hub: call_taps (noflash)
+        audio_hub: call_taps32 (noflash)
+        audio_hub: tap_timed (noflash)
+        audio_hub: stall_block (noflash)
+        audio_hub: stall_publish (noflash)
+        audio_hub: note_slow_block (noflash)
+        audio_hub: post_event (noflash)
+        audio_hub: presentation_take (noflash)
+        audio_hub: presentation_run (noflash)
+        audio_hub: readers_settled (noflash)
+        audio_hub: jobs_block_end (noflash)
+        audio_hub: jobs_core0_tick (noflash)
+        audio_hub: jobs_core0_note (noflash)
+        audio_hub: jobs_publish (noflash)
+        audio_hub: tdm_prepare (noflash)
+        audio_hub: tdm_write (noflash)
+        hub_pause: hub_pause_next (noflash)
+        hub_pause: hub_pause_write_block (noflash)
+        hub_input: hub_input_lag (noflash)
+        hub_input: hub_input_less_lag (noflash)
+        hub_pace (noflash)
+        audio_hub: pace_write (noflash)
+        audio_hub: eof_read (noflash)
+        audio_hub: stereo_pairs_sent (noflash)
+        if AUDIO_HUB_TAP_COST = y:
+            hub_cost: hub_cost_end (noflash)
+            hub_cost: hub_cost_group_of (noflash)
+            audio_hub: cost_block_end (noflash)
+        if AUDIO_HUB_LINE_OUT = y:
+            hub_line: hub_line_fill (noflash)
+            hub_delay: hub_delay_line32_read_pair (noflash)
+            audio_hub: line_fill_block (noflash)
+            audio_hub: line_delay_block (noflash)
+            hub_tdm: hub_tdm_delay_less_pair (noflash)
+            hub_tdm: join_less_pair (noflash)
+            hub_delay: hub_delay_line32_read_4_2 (noflash)
+            hub_line: hub_line_take_pair (noflash)
+            hub_line: hub_line_fill_usb (noflash)
+
+# dsp_util is dsplib's: only the meter functions the router calls for every channel and feed of every block.
+[mapping:audio_hub_hot_meter]
+archive: libdsp_util.a
+entries:
+    if AUDIO_HUB_HOT_IRAM = y:
+        dsp_meter: dsp_meter_process_s16 (noflash)
+        dsp_meter: dsp_meter_process_s32 (noflash)
+        dsp_meter: finish_block (noflash)
+        dsp_meter: dsp_lin_to_dbfs (noflash)
+        dsp_meter: dsp_silence_update (noflash)
+
+# click-1112 (fwrefactor-plan item 3): the libm the meters above call. finish_block() converts peak and RMS to dBFS for
+# every meter of every metered block: two log10f(), each calling logf(). Both ran from flash (0.74 KB), their constants
+# from flash rodata. The toolchain's libc is picolibc: libc.a, objects libm_math_sf_log10.c.o and libm_math_sf_log.c.o
+# (ESP-IDF's own fragments name picolibc objects without ".c", as here). noflash moves the code and the objects' own
+# constants (.srodata) to internal RAM; the code is unchanged. Left in flash, cold: __math_divzerof/__math_invalidf
+# (x <= 0, which dsp_lin_to_dbfs() never passes) and libgcc's __truncdfsf2 (only for an x within 15 ulps below a power
+# of two other than the power itself: never a 16-bit peak, about 2 in a million float values).
+[mapping:audio_hub_hot_libm]
+archive: libc.a
+entries:
+    if AUDIO_HUB_HOT_IRAM = y:
+        libm_math_sf_log10 (noflash)
+        libm_math_sf_log (noflash)
+
+# tdm-write (click-1112, p4-usb's REQUEST of 2026-11-12, research usb_device_uac.md 7.12): the I2S/TDM writes.
+# tdm_write() (in IRAM above; reached through hub_pause's .write pointer, so placement_check.py does not see its callees)
+# calls ESP-IDF's i2s_channel_write() for every bus every block, and that blocking write is the audio task's pacing
+# point (audio_hub.c, "Blocking writes pace this task"): it takes the channel's binary semaphore, waits in
+# xQueueReceive() for a free DMA buffer (blocking: the timeout state, the event list and the delayed list, then the
+# timeout check after the wake) and gives the semaphore back. All of it ran from flash, 2.6 KB (c9f883bc show set).
+# No ESP-IDF Kconfig fits: CONFIG_FREERTOS_IN_IRAM (off in the show) would move all of libfreertos.a (13.3 KB),
+# CONFIG_I2S_CTRL_FUNC_IN_IRAM only the sync-count functions. noflash_text, as ESP-IDF's FreeRTOS fragments place
+# functions; their rodata is only assert and log text. Their other callees are in IRAM or ROM already (port critical
+# sections, vPortYield, xTaskRemoveFromEventList, prvCopyDataToQueue/FromQueue, uxListRemove, memcpy, esp_cache_msync).
+[mapping:audio_hub_hot_i2s]
+archive: libesp_driver_i2s.a
+entries:
+    if AUDIO_HUB_HOT_IRAM = y:
+        i2s_common: i2s_channel_write (noflash_text)
+
+[mapping:audio_hub_hot_freertos]
+archive: libfreertos.a
+entries:
+    if AUDIO_HUB_HOT_IRAM = y:
+        queue: xQueueSemaphoreTake (noflash_text)
+        queue: xQueueReceive (noflash_text)
+        queue: xQueueGenericSend (noflash_text)
+        queue: uxQueueSpacesAvailable (noflash_text)
+        tasks: vTaskInternalSetTimeOutState (noflash_text)
+        tasks: vTaskPlaceOnEventList (noflash_text)
+        tasks: prvAddCurrentTaskToDelayedList (noflash_text)
+        tasks: xTaskCheckForTimeOut (noflash_text)
+        list: vListInsert (noflash_text)
+
+# stereo-cost (2026-10-31, bench M1): the router's stereo path, every block while a stereo stream tap is registered:
+# router_process_stereo() (it calls the SPM's router_process_feeds(), then renders the stereo feeds' pairs frame by
+# frame in render_pairs_rows(), which GCC inlines: an entry without a section is ignored) and the feed getters
+# route_wide() above calls. It ran from flash. render_pairs() and render_side() (2.3 KB) stay in flash: they run only in
+# a crossfade, or with a pair tap, which nothing registers. About 2.3 KB more internal RAM with route_wide() and
+# hub_feed's new functions (riscv32 -O2 sizes of the show line).
+# stereo-src (2026-10-31, bench m1r8E): route_wide() calls router_process_stereo_src() instead (1.36 KB with the inlined
+# render_pairs_rows() and pairs_rows_src(), always inlined; router_process_stereo() is its wrapper, no longer called
+# every block: flash); hub_feed_pack_wide_s32_src() (0.33 KB) is in hub_feed (whole object). About 0.65 KB more internal
+# RAM than e60863d7.
+[mapping:audio_hub_hot_router]
+archive: librouter.a
+entries:
+    if AUDIO_HUB_HOT_IRAM = y:
+        router: router_process_stereo_src (noflash)
+        router: router_feed_on (noflash)
+        router: router_slot_feed (noflash)
+
+# usb_fb (p4-audio): the slot count usb_audio's USB interrupt calls for every packet (sample-true).
+[mapping:audio_hub_hot_usb_fb]
+archive: libusb_fb.a
+entries:
+    if AUDIO_HUB_HOT_IRAM = y:
+        usb_slots: usb_slots_packet (noflash)
+        usb_slots: slot_of (noflash)
+        usb_slots: vote (noflash)

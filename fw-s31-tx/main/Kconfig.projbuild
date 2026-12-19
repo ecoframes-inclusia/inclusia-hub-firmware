@@ -1,0 +1,91 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Auracast transmitter (fw-s31-tx)"
+
+    choice AURACAST_TX_ROLE
+        prompt "Board role"
+        default AURACAST_TX_ROLE_A
+        help
+            Both S31 boards run the same firmware; the role selects which two versions a
+            board broadcasts by default (study p.18). The P4 can override it over the link.
+        config AURACAST_TX_ROLE_A
+            bool "A: INT + EL"
+        config AURACAST_TX_ROLE_B
+            bool "B: AD + KIDS"
+    endchoice
+
+    config AURACAST_VENUE_NAME
+        string "Venue name used in the default Broadcast_Names"
+        default "Cinema"
+        help
+            Default names are "<venue> INT", "<venue> EL", "<venue> AD", "<venue> KIDS"
+            (study p.12). Latin characters are recommended: small receiver screens may
+            not render Greek.
+
+    choice AURACAST_TX_INPUT
+        prompt "Default audio input"
+        default AURACAST_TX_INPUT_SYNTH
+        help
+            SYNTH generates an identification pattern per broadcast (N beeps for
+            broadcast N) — used for the Phase-0 receiver test and bench work before
+            the P4 is wired. I2S is the production input from the P4.
+        config AURACAST_TX_INPUT_I2S
+            bool "I2S from the P4 hub"
+        config AURACAST_TX_INPUT_SYNTH
+            bool "Synthetic identification tones"
+        config AURACAST_TX_INPUT_SILENCE
+            bool "Silence"
+    endchoice
+
+    config AURACAST_TX_HIGH_RELIABILITY
+        bool "Use 24_2_2 (RTN 4) instead of 24_2_1 (RTN 2)"
+        default n
+        help
+            Study p.10-11: with two S31 boards, RTN 4 costs 43.4% airtime per board and
+            cuts lost frames in a busy hall by ~30x.
+
+    config AURACAST_TX_SUBGROUP_SLOTS
+        int "Versions per board in the subgroups layout"
+        depends on AURACAST_TX_LAYOUT_SUBGROUPS
+        range 1 4
+        default 4
+
+    config AURACAST_TX_POWER_DBM
+        int "Default transmit power, conducted (dBm), advertising and BIGs"
+        range -24 20
+        default 6
+        help
+            One setting for the advertising sets and the BIGs/BIS, used until the P4 sends
+            SET_BROADCAST.tx_power_dbm (127 there = this default). The controller has steps
+            of 3 dB up to +15 dBm (then 1 dB); a value between steps takes the lower one.
+            EU (EN 300 328): a broadcast cannot adapt its hopping and uses tens of percent
+            airtime, so it must stay at or below 10 dBm e.i.r.p. (research 2026-10-24, M13).
+            The ESP32-S31-WROOM-3 datasheet v0.7 gives no gain for its PCB antenna (the
+            WROOM-3U's certification antenna is 2.33 dBi); with an assumed 3 dBi, +6 dBm
+            conducted is about 9 dBm e.i.r.p. Start low and walk-test the hall.
+
+    config AURACAST_TX_POWER_MAX_DBM
+        int "Highest transmit power the link may set, conducted (dBm)"
+        range -24 20
+        default 7
+        help
+            Regulatory ceiling: a SET_BROADCAST above it is cut to it (EVENT TX_POWER, warn).
+            7 dBm + an assumed 3 dBi antenna = 10 dBm e.i.r.p. (EU). Raise it only for a
+            market that allows more, with the antenna's measured gain.
+
+    config AURACAST_TX_CONFIRM_TIMEOUT_S
+        int "Seconds a new (unconfirmed) image has to get on air before it is rolled back"
+        range 0 3600
+        default 60
+        help
+            App rollback (study p.39, research M11): a new image is confirmed once every
+            slot is on air and sending. If it is not on air this long after boot, the
+            transmitter marks it invalid and restarts into the previous image. 0 = never
+            by time (the image then rolls back only if it resets before it is confirmed).
+
+    config AURACAST_ENCODER_CORE
+        int "CPU core for the LC3 encoders (the core with SIMD)"
+        range 0 1
+        default 1
+
+endmenu

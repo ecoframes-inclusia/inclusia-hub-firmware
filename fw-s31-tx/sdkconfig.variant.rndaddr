@@ -1,0 +1,2 @@
+# Bench: own static random address per advertising set.
+CONFIG_AURACAST_TX_ADV_RANDOM_ADDR=y

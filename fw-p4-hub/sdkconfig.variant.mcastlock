@@ -1,0 +1,9 @@
+# Bench comparison for the direct copies (ADR-0014): lwIP with core locking (CONFIG_LWIP_TCPIP_CORE_LOCKING), so
+# every socket call (sendto() per copy, and hub_web's) takes a mutex and runs in the caller's task instead of
+# switching to lwIP's task and back. A build-wide lwIP setting (p4-core's sdkconfig.defaults if it ever becomes
+# the default): here only to measure what it saves per copy. With the load build, alone or with mcastbatch:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastload,mcastlock,usbh2fs,rev_lt_v3 build
+# Not a show build.
+CONFIG_LWIP_TCPIP_CORE_LOCKING=y
+# Faster than the wire (19 us per copy at 100 Mbit/s) the Ethernet send queue fills: see mcastbatch.
+CONFIG_ETH_DMA_TX_BUFFER_NUM=30

@@ -1,0 +1,67 @@
+# fw-s31-tx — every configuration change goes here (study p.31: nothing only in menuconfig).
+CONFIG_IDF_TARGET="esp32s31"
+
+# ---- Flash / partitions / OTA with rollback ----
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# ---- Performance / real time ----
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_320=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=5
+# A stuck task resets the board, which comes back on air with its last settings (research
+# 2026-10-24 M11: the task watchdog only logs by default).
+CONFIG_ESP_TASK_WDT_PANIC=y
+CONFIG_ESP_BROWNOUT_DET=y
+
+# ---- Bluetooth: controller + NimBLE host, broadcaster only ----
+CONFIG_BT_ENABLED=y
+CONFIG_BT_CONTROLLER_ENABLED=y
+CONFIG_BT_BLUEDROID_ENABLED=n
+CONFIG_BT_NIMBLE_ENABLED=y
+# NimBLE roles/security stay at their defaults: a broadcaster-only build (all other roles off)
+# fails to compile on this ESP-IDF commit (ble_gap.c: implicit ble_gap_master_reset_state).
+CONFIG_BT_NIMBLE_LOG_LEVEL_WARNING=y
+CONFIG_BT_NIMBLE_PINNED_TO_CORE_0=y
+CONFIG_BT_NIMBLE_50_FEATURE_SUPPORT=y
+CONFIG_BT_NIMBLE_EXT_ADV=y
+CONFIG_BT_NIMBLE_MAX_EXT_ADV_INSTANCES=2
+CONFIG_BT_NIMBLE_ENABLE_PERIODIC_ADV=y
+CONFIG_BT_NIMBLE_ISO=y
+CONFIG_BT_NIMBLE_ISO_BIG=2
+CONFIG_BT_NIMBLE_ISO_BIS=4
+CONFIG_BT_NIMBLE_ISO_BIS_PER_BIG=4
+
+# Controller ISO limits (closed controller: max 2 BIG / 6 BIS, study p.7)
+CONFIG_BT_LE_ISO_SUPPORT=y
+CONFIG_BT_LE_ISO_BIG=2
+CONFIG_BT_LE_ISO_BIS=4
+CONFIG_BT_LE_ISO_BIS_PER_BIG=4
+# Controller default TX power +6 dBm (was +9): EU <= 10 dBm e.i.r.p. with an antenna up to 3 dBi
+# (research 2026-10-24 M13). tx_app sets the level it uses (AURACAST_TX_POWER_DBM / the P4's).
+CONFIG_BT_LE_DFT_TX_POWER_LEVEL_P6=y
+
+# ---- No Wi-Fi on the S31: it only transmits Auracast (ADR-0005) ----
+# ESP_WIFI_ENABLED has no prompt (always y on a Wi-Fi chip) and the Wi-Fi libraries are not linked
+# anyway (nothing calls them); the software coexistence scheduler is, and it has nothing to share
+# the radio with. Every controller call into it is under CONFIG_SW_COEXIST_ENABLE (porting_btdm).
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=n
+
+# ---- LE Audio (ESP-BLE-AUDIO, preview) ----
+CONFIG_BT_ISO_MAX_CHAN=4
+CONFIG_BT_ISO_MAX_BIG=2
+CONFIG_BT_BAP_BROADCAST_SOURCE=y
+CONFIG_BT_BAP_BROADCAST_SRC_COUNT=2
+CONFIG_BT_BAP_BROADCAST_SRC_SUBGROUP_COUNT=4
+CONFIG_BT_BAP_BROADCAST_SRC_STREAM_COUNT=4
+CONFIG_BT_PBP=y
+# Language (5) + stream context (4) + Program_Info (2 + up to 40)
+CONFIG_BT_AUDIO_CODEC_CFG_MAX_METADATA_SIZE=64
+
+# ---- Default broadcast layout (variant B: separate named broadcasts) ----
+CONFIG_AURACAST_TX_LAYOUT_SEPARATE_BIGS=y

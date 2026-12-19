@@ -1,0 +1,21 @@
+# The show-grade 16-channel card (ADR-0020, ADR-0025; p4-usb/show16, 2026-10-07): "Inclusia Hub 16ch"
+# 303A:8206, 16 channels x 24 bit / 48 kHz from the laptop (never 16-bit), a packet every 250 us, the card of
+# bench experiment 2 (passed 2026-10-05) with the 8-channel show card's safety net:
+#   - concealment: an empty 250 us slot is filled with the last one received (8 ms at most per gap);
+#   - the 16 ms input cushion with audio_hub's catch-up trim and the +900 Hz feedback boost, held in a 48 ms
+#     ring in PSRAM behind TinyUSB's 10.7 ms FIFO (CONFIG_HUB_USB_CARD16_RING, usb_ring.h);
+#   - the hub's 16-wide 24-bit path (p4-audio's AUDIO_HUB_WIDE16): all 16 USB channels x 24 bits into the
+#     router through p4-usb's 32-bit read, up to 12 phone feeds.
+# BENCH ONLY until the bench passes it (runbook docs/runbooks/p4-usb-h4.md section 18); the 8-channel card
+# (usbauto / usb8) stays the show build until then. Play it with the patched mpv (app-player/tools/mpv16).
+# Usage (the kit, P4 before v3.0):
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,rev_lt_v3 build
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,usbcheck,rev_lt_v3 build   (24-bit pattern check)
+CONFIG_HUB_USB_CHANNELS=16
+CONFIG_HUB_USB_CARD16=y
+CONFIG_HUB_USB_CARD16_RING=y
+CONFIG_AUDIO_HUB_WIDE16=y
+CONFIG_HUB_USB_GAP_FILL=y
+CONFIG_HUB_USB_TARGET_MS=16
+CONFIG_AUDIO_HUB_USB_CUSHION=y
+CONFIG_AUDIO_HUB_USB_FB_BOOST_HZ=900

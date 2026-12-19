@@ -1,0 +1,3 @@
+# Bench only (2026-10-31, ADR-0036 M1): the encoder announces stereo_max 8 (fixed) so M1 can measure 8 stereo
+# streams in a profile with 8 streams in total (the automatic value assumes 16 streams). Never in the show line.
+CONFIG_ENC_STEREO_MAX=8

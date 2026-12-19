@@ -1,0 +1,10 @@
+# Comparisons only (bench round 4's image A, runbook docs/runbooks/p4-usb-h4.md section 15): the
+# High-Speed card without the show build's safety net: no concealment of the laptop's empty 1 ms slots,
+# the USB input target back to 8 ms (P 468 at T 500), no catch-up trim, no feedback boost. List it after
+# usbauto or usb8 (later variant files win); add usbconceal after it for round 4's image B.
+# Usage: tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,usbbare,rev_lt_v3 build             (A)
+#        tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,usbbare,usbconceal,rev_lt_v3 build  (B)
+CONFIG_HUB_USB_GAP_FILL=n
+CONFIG_HUB_USB_TARGET_MS=8
+CONFIG_AUDIO_HUB_USB_CUSHION=n
+CONFIG_AUDIO_HUB_USB_FB_BOOST_HZ=0

@@ -1,0 +1,9 @@
+# Bench TEST of Opus complexity 5 on the phone streams (docs/multicast.md "Encoder complexity"). At 64 kbit/s CBR a
+# 1 kHz tone measures THD+N -39.6 dB at complexity 2 (the default), -39.2 at 3 and 4, -45.5 at 5 (ffmpeg
+# libopus, 2026-10-02): 5 is where CELT's pitch prefilter starts (the hub's own esp_audio_codec checks
+# complexity >= 5 before it), so the encoders take longer on core 1. Together with the kit's bench build:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,mcastopusc5,rev_lt_v3 build
+# Never a show build until the bench has measured it with the pass rule in docs/multicast.md "Encoder complexity"
+# (stats line: enc us max, over 0, the offset line; the touchscreen in use, direct copies on). The Kconfig default
+# stays 2 until then.
+CONFIG_HUB_MCAST_COMPLEXITY=5

@@ -1,0 +1,2 @@
+# S31 bench (with tdmin): 1 of the LC3 encoders on core 0 (liblc3), the others on core 1 (esp_audio_codec); every slot delayed by the same 10 ms (CONFIG_AURACAST_TX_TDM_ALIGN_SLOTS, default y).
+CONFIG_AURACAST_TX_TDM_CORE0_ENCODERS=1

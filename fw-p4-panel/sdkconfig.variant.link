@@ -1,0 +1,4 @@
+# The link to the hub (plan steps 8a/8b): panel_link on UART1, TX GPIO20, RX GPIO21, 921600 baud until bench test T2
+# chooses (CONFIG_PANEL_LINK_BAUD, as the hub's CONFIG_HUB_PANEL_BAUD). The hub needs hub_panel (CONFIG_HUB_PANEL_ENABLE).
+#   tools\idf.ps1 fw-p4-panel -Variant link,rev_lt_v3 build
+CONFIG_PANEL_LINK=y

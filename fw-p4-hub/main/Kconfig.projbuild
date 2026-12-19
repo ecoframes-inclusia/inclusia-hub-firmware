@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Auracast hub (fw-p4-hub)"
+    config HUB_VENUE_NAME
+        string "Venue name used in the default Broadcast_Names"
+        default "Cinema"
+        help
+            Default profile (study p.12): "<venue> INT/EL/AD/KIDS". /sdcard/profile.ini
+            overrides it.
+
+    config HUB_UI
+        bool "Touchscreen UI (stage 2)"
+        default y
+    config HUB_MONITOR_OUT
+        bool "Local monitor output on the ES8311 speaker (stage 2)"
+        default y
+    config HUB_MULTICAST
+        bool "Opus/RTP multicast over Ethernet (stage 3)"
+        default y
+    config HUB_TASK_LOAD
+        bool "Bench only: log each task's share of each core every 10 s"
+        default n
+        help
+            A low-priority task samples the FreeRTOS run-time counters every 10 s and logs one
+            "task load" line per core (the 10 busiest tasks and idle). Needs the run-time stats of
+            the taskload bench variant (CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS). Never in a show build.
+endmenu

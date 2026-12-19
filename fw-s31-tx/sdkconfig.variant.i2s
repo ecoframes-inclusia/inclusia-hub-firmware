@@ -1,0 +1,2 @@
+# Production input: audio from the P4 over I2S (default is the synthetic identification input).
+CONFIG_AURACAST_TX_INPUT_I2S=y

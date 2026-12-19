@@ -1,0 +1,2 @@
+# ADR-0038: the IGMP querier when the network has none (docs/network.md "The IGMP querier"); bench first, then the show line.
+CONFIG_HUB_NET_IGMP_QUERIER=y

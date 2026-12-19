@@ -1,0 +1,4 @@
+# ESP32-P4 chips before revision 3.0: the Waveshare kits of 2026 (chip v1.3).
+CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y
+CONFIG_ESP32P4_REV_MIN_300=n
+CONFIG_ESP32P4_REV_MIN_100=y

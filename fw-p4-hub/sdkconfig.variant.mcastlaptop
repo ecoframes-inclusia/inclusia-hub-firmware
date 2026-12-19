@@ -1,0 +1,10 @@
+# ADR-0023 (plan B): laptop-encoded streams on a bench build (docs/multicast.md "Laptop-encoded streams"). The hub
+# encodes the first 4 streams sent itself and takes the rest from the show laptop's Opus frames on UDP 5100. The fixed
+# key is the net_proto vectors' key (laptop.constants.key), so a PC tool can send frames without the control API:
+# never a show build. Together with the kit's bench build:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,mcastlaptop,rev_lt_v3 build
+# audio_hub gives the USB positions (AUDIO_HUB_BLOCK_POS, on main since 2026-10-07): laptop frames are placed and sent.
+CONFIG_HUB_MCAST_LAPTOP=y
+CONFIG_HUB_MCAST_LAPTOP_KEY="000102030405060708090a0b0c0d0e0f"
+# the laptop sends a frame of every stream at once: lwIP's UDP receive queue holds 40 messages (6 by default; 34 for sixteen streams, ADR-0025)
+CONFIG_LWIP_UDP_RECVMBOX_SIZE=40

@@ -1,0 +1,2 @@
+# S31 bench (with tdmin and enc0x1/enc0x2): core 0 gets 2 blocks (20 ms) per frame; catch-up ticks then cost core 0's slots nothing (every slot 20 ms later).
+CONFIG_AURACAST_TX_TDM_CORE0_LAG=2

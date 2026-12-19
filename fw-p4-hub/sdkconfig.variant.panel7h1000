@@ -1,0 +1,4 @@
+# On top of panel7h: the (H) with the DSI lanes at 1000 Mbps instead of 1250, pixel clock 80 MHz: the bench probe's
+# preset P8 ((H), RGB565, 1000 Mbps). For the case that our pick is P8.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h1000 build
+CONFIG_HUB_UI_7H_LANE_MBPS=1000

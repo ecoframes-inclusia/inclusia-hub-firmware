@@ -1,0 +1,2 @@
+# Board B: broadcasts AD + KIDS by default (study p.18). Usage: tools\idf.ps1 fw-s31-tx -Variant role_b build
+CONFIG_AURACAST_TX_ROLE_B=y

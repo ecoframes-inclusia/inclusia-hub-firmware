@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+# The Opus capacity bench's fast image (variant encfast, Kconfig ENC_CAP_OPUS_IRAM): the CELT encode code of the
+# prebuilt libesp_audio_codec.a in internal RAM instead of flash. A copy of the hub's PREM-ladder fragment
+# (p4-mcast/prem-ladder, fw-p4-hub/components/net_mcast/linker.lf, kit test 2 of 2026-10-12): level 1 = what every
+# encode at complexity 0-2 runs (about 53 KB of text, whole objects: ldgen's symbol names cannot carry the
+# compiler's .isra suffixes), 2 = also the prefilter, pitch search, comb filter and opus_encode_native (about 24 KB
+# more), 3 = also their tables (about 22 KB of rodata, in DRAM). 0 (every other image): everything stays in flash.
+# The SILK encoder never runs at the AUDIO application with music and stays in flash at every level.
+
+[mapping:fw_p4_enc_opus_iram]
+archive: libesp_audio_codec.a
+entries:
+    if ENC_CAP_OPUS_IRAM >= 3:
+        celt_encoder (noflash)
+        bands (noflash)
+        vq (noflash)
+        cwrs (noflash)
+        entenc (noflash)
+        entcode (noflash)
+        laplace (noflash)
+        quant_bands (noflash)
+        rate (noflash)
+        mdct (noflash)
+        kiss_fft (noflash)
+        mathops (noflash)
+        modes (noflash)
+        pitch (noflash)
+        celt_lpc (noflash)
+        celt (noflash)
+        opus_encoder (noflash)
+        opus (noflash)
+    elif ENC_CAP_OPUS_IRAM >= 2:
+        celt_encoder (noflash_text)
+        bands (noflash_text)
+        vq (noflash_text)
+        cwrs (noflash_text)
+        entenc (noflash_text)
+        entcode (noflash_text)
+        laplace (noflash_text)
+        quant_bands (noflash_text)
+        rate (noflash_text)
+        mdct (noflash_text)
+        kiss_fft (noflash_text)
+        mathops (noflash_text)
+        pitch (noflash_text)
+        celt_lpc (noflash_text)
+        celt (noflash_text)
+        opus_encoder (noflash_text)
+        opus (noflash_text)
+    elif ENC_CAP_OPUS_IRAM >= 1:
+        celt_encoder (noflash_text)
+        bands (noflash_text)
+        vq (noflash_text)
+        cwrs (noflash_text)
+        entenc (noflash_text)
+        entcode (noflash_text)
+        laplace (noflash_text)
+        quant_bands (noflash_text)
+        rate (noflash_text)
+        mdct (noflash_text)
+        kiss_fft (noflash_text)
+        mathops (noflash_text)

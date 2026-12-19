@@ -1,0 +1,2 @@
+# Bench: board B of a two-board test (own labels, advertising +5 ms / +3 units).
+CONFIG_AURACAST_TX_BENCH_BOARD_B=y

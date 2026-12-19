@@ -1,0 +1,2 @@
+# Bench: receiver-test labels eng/ell/deu/fra, broadcasts named after their versions.
+CONFIG_AURACAST_TX_BENCH_SUBGROUP_LABELS=y

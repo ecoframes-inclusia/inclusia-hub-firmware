@@ -1,0 +1,8 @@
+# Bench build for the direct copies (ADR-0014) as compared on the kit (2026-09-30): the copies of a packet go out
+# in ONE call into lwIP's task (CONFIG_HUB_MCAST_DIRECT_BATCH, the default since that comparison: 17 us a copy
+# instead of 54 us with one sendto() per copy) with the Ethernet send queue the comparison had:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastload,mcastbatch,usbh2fs,rev_lt_v3 build
+CONFIG_HUB_MCAST_DIRECT_BATCH=y
+# One copy takes 19 us on a 100 Mbit/s wire; a sender faster than that fills the Ethernet send queue (10 frames
+# by default) and then waits for it ("waited" in the stats line). 30 is the driver's maximum (10 KB more RAM).
+CONFIG_ETH_DMA_TX_BUFFER_NUM=30

@@ -1,0 +1,5 @@
+# ADR-0020 bench experiment 2, fallback only (runbook p4-usb-h4.md section 17): the 16-channel card's
+# feedback in samples per microframe (6.0 at 48 kHz) instead of per 250 us packet (12.0). Only if Windows
+# does not follow the default (bus rate fixed at 48000 Hz while fb= moves, or an "out of range" trace).
+# Usage: tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16x24,usb16fbuf,usbcheck,rev_lt_v3 build
+CONFIG_HUB_USB_HS_FB_PER_MICROFRAME=y

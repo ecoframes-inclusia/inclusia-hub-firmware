@@ -1,0 +1,7 @@
+## Pinned audio components (study p.31: locked versions; dependencies.lock is committed)
+dependencies:
+  idf: ">=6.0"
+  # LC3 decoder for local listening (same version as the encoder in fw-s31-tx)
+  espressif/esp_audio_codec: "~2.6.2"
+  # ES8311 codec + NS4150B amplifier on the S31 CoreBoard
+  espressif/esp_codec_dev: "~1.6.2"

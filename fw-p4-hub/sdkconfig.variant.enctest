@@ -1,0 +1,16 @@
+# Encoder link wire test, the hub end (p4-enc; docs/p4-enc.md section 8). BENCH ONLY, never in a show build.
+# The encoder kit runs fw-p4-enc (the slave). The bench pins borrow the second S31's bus B (GPIO 2/3/4) and
+# link B (GPIO 32/33), so both are off here: bus B's I2S runs with no pins, hub_link B with no UART pins.
+#   tools\idf.ps1 fw-p4-hub -Variant rev_lt_v3,enctest build            (the kit, P4 < v3.0; 8 channels, 20 MHz)
+#   tools\idf.ps1 fw-p4-hub -Variant rev_lt_v3,enctest,enc16 build      (16 channels)
+#   tools\idf.ps1 fw-p4-hub -Variant rev_lt_v3,enctest,enc16,enc40 build (16 channels at 40 MHz)
+# Needs hub_app to call hub_enc_start(); before that the hub kit runs
+# fw-p4-enc's wiremaster variant instead.
+CONFIG_HUB_ENC=y
+CONFIG_HUB_ENC_CHANNELS=8
+CONFIG_HUB_ENC_CLOCK_MHZ=20
+CONFIG_BOARD_BUS1_BCLK_GPIO=-1
+CONFIG_BOARD_BUS1_WS_GPIO=-1
+CONFIG_BOARD_BUS1_DOUT_GPIO=-1
+CONFIG_BOARD_LINK1_TX_GPIO=-1
+CONFIG_BOARD_LINK1_RX_GPIO=-1

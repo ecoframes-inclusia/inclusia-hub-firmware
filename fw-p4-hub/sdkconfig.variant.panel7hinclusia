@@ -1,0 +1,9 @@
+# On top of the (H) UI variants: the screen starts in the redesign's "inclusia" theme, all six pages. BENCH ONLY until it has
+# passed the bench (plan S6); the show line keeps noui. With panel7hperf the bench driver measures it the same way as image
+# de71df48 (the S0 table), for the comparison:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,mcastlaptop,panel7h,panel7h888,panel7h60,panel7hfilmoff,panel7hinclusia,taskload,panel7hperf,mcastshare,mcastbr128,mcastopusc1,s31tdm,dmacushion,enccard,encbacklog,usbringcpu,lwippsram,mcastreports,mcastcaptions,dac5122,rev_lt_v3 build
+CONFIG_HUB_UI_THEME="inclusia"
+# All six pages are built once and only shown or hidden (plan R3): a larger LVGL pool. CONFIG_HUB_UI_LVGL_PSRAM puts it in
+# PSRAM (panel7h), and we accepted up to about 512 KB there (2026-11-01). It lists the theme in the pickers too.
+CONFIG_LV_MEM_SIZE=262144
+# The refresh stays the build's until the bench pair (panel7hperf 50 ms, panel7hperf20 20 ms) has compared them (plan R10).

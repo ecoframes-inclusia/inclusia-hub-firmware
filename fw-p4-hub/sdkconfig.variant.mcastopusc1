@@ -1,0 +1,7 @@
+# Bench TEST of Opus complexity 1 on the phone streams (docs/multicast.md "Encoder budget for sixteen streams"):
+# about 12 % less encoder time than 2 on the PC; the same sound on film mixes, speech and the -38 dBFS tone, 2 dB
+# more THD+N on a loud tone (CELT's time-frequency analysis is off below 2). The lever if sixteen streams do not
+# fit at 2. With the kit's bench build, after mcastenc16:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,mcastenc16,mcastopusc1,rev_lt_v3 build
+# Never a show build until the bench has measured it; the Kconfig default stays 2.
+CONFIG_HUB_MCAST_COMPLEXITY=1

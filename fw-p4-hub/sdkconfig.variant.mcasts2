@@ -1,0 +1,9 @@
+# Bench build with stereo phone streams ON (ADR-0036 S2; docs/multicast.md "Stereo streams: the hub's side"), for the
+# bench steps M1 and M5. With the show image's line:
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usb16,mcastlaptop,noui,mcastshare,mcastbr128,mcastopusc1,s31tdm,dmacushion,enccard,encbacklog,usbringcpu,lwippsram,mcastreports,mcastcaptions,mcasts2,rev_lt_v3 build
+# A [phone.N] / [broadcast.N] with stereo = 1 is then announced sprop-stereo=1; the encoder card gets the stereo stream
+# tap's block and encodes it in stereo within its stereo_max (needs p4-enc's S2 hub_enc and encoder image: an older
+# hub_enc refuses a block wider than 16 channels); the laptop may send codec 2; the hub's own encoders stay mono.
+# A profile without stereo = 1 sends what the show image sends, byte for byte. Not a show build until M1 and M5 pass.
+# 
+CONFIG_HUB_MCAST_STEREO=y

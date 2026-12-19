@@ -1,0 +1,6 @@
+# HARMFUL TO AUDIO - DO NOT USE (bench 2026-11-01 20:15, a54f2a9d, film + full load): with the DSI frame fetch at
+# AXI read priority 8 the hub had 11024 TDM A/B underruns, audio blocks up to 30.7 ms (232 "audio block took"), USB
+# underruns, the encoder rate falling, an S31 link down and a TDM bus clock restart failing: the PSRAM went to the DSI
+# fetch. Kept only as the record of that test; never in a show line or a bench image with audio.
+#   (was: tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h888,panel7h60,panel7hqos build)
+CONFIG_HUB_UI_DSI_FETCH_QOS=8

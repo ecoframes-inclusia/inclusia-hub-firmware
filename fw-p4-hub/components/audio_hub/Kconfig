@@ -1,0 +1,343 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Audio hub (p4-audio)"
+
+    choice AUDIO_HUB_CLK
+        prompt "I2S clock of the S31 buses"
+        default AUDIO_HUB_CLK_AUTO
+        help
+            At start audio_hub measures each clock candidate for 200 ms against esp_timer (the
+            crystal) and logs the results (docs/runbooks/p4-audio-clock.md). AUTO uses the first
+            candidate within 500 ppm of 48 kHz in the order APLL, XTAL, APLL at 384 fs. The other
+            choices still measure and log every candidate, then use the one named, good or not
+            (bench only).
+
+        config AUDIO_HUB_CLK_AUTO
+            bool "Boot probe: the first good one of APLL, XTAL, APLL 384 fs"
+        config AUDIO_HUB_CLK_FORCE_APLL
+            bool "APLL, MCLK 256 fs (bench only)"
+        config AUDIO_HUB_CLK_FORCE_XTAL
+            bool "XTAL, MCLK 256 fs (bench only)"
+        config AUDIO_HUB_CLK_FORCE_APLL_384
+            bool "APLL, MCLK 384 fs (bench only)"
+    endchoice
+
+    config AUDIO_HUB_USB_CUSHION
+        bool "USB input cushion: catch-up trim (in the show builds usb8 and usbauto)"
+        default n
+        help
+            Measured in bench round 4 (docs/runbooks/p4-audio-usb-input.md section 8; with usbconceal: 0
+            underruns, 0 trims, lowest FIFO 19.3-19.8 ms; sync step 55 +3.5 / +2.0 ms) and on in the show
+            builds: the variants usb8 and usbauto set it (p4-usb/hostgaps b9db470), with
+            CONFIG_HUB_USB_TARGET_MS=16 and the feedback boost; usbcushion sets the same for other builds,
+            usbbare turns all three off for comparisons. The cushion is the target itself, so net_mcast's
+            P = T - O, monitor_out's local latency and audio_hub's path estimates all count it and the sound
+            stays at T. This option adds the catch-up trim: a level after the read more than one block (5 ms)
+            above the target for 2 s, or more than two blocks above it at once, is skipped back to the target
+            with a 5 ms crossfade, so a hold followed by a catch-up cannot leave the sound late against the
+            picture. One block of PSRAM (3.8 KB with 8 channels).
+
+    config AUDIO_HUB_USB_FB_BOOST_HZ
+        int "USB feedback: upper limit while the input is below its target (Hz above 48 kHz, 0 = +-240)"
+        range 0 960
+        default 0
+        help
+            In the show builds: usb8 and usbauto set 900 with the cushion (measured in bench round 4, see
+            AUDIO_HUB_USB_CUSHION); usbbare sets 0 for comparisons. The feedback controller asks for at most
+            +-240 Hz (+-0.5 %). Above 240, while the filtered level is below the target the upper limit is
+            this value instead (the P part asks 0.5 Hz per frame short); the integrator and the lower limit
+            stay at +-240 Hz. Windows accepts nominal +-1 frame per 1 ms packet (p4-usb): keep it below 960.
+            0 = the controller exactly as before.
+
+    config AUDIO_HUB_WIDE16
+        bool "16-wide 24-bit hub path for the 16-channel card (ADR-0020 point 2; bench only)"
+        depends on HUB_USB_CARD16
+        default n
+        help
+            docs/runbooks/p4-audio-hub16.md. The router takes all 16 USB channels of the usb16x24 card at
+            32 bit (24-bit samples MSB-justified) and renders the four broadcasts and twelve phone feeds
+            ([phone.1..12]) in 32 bit, with meters, clip and silence flags and the routing check for 16
+            channels; audio_hub_input_channels() is 16 and audio_hub_phone_feeds() 12. The S31 buses, the
+            8-wide stream tap, the delay line and the local taps get 16 bit as today; the wide stream tap
+            (audio_hub_add_wide_stream_tap) gets all 24 bits. With p4-usb's 32-bit read
+            (usb_audio.h USB_AUDIO_READ_S32) the input is 16 x 24 bit; without it this build widens the 16-bit
+            read of USB 1-8 and USB 9-16 are silent, for measuring the wide path's load. About 38 KB of PSRAM.
+            Off: the hub takes usb_audio_channels() x 16 bit and 4 phone feeds, exactly as before.
+
+    config AUDIO_HUB_HOT_IRAM
+        bool "The audio task's block path in internal RAM, not run from flash (16-channel headless build)"
+        default y if AUDIO_HUB_WIDE16 && !HUB_UI
+        default n
+        help
+            core16 (2026-10-09, docs/research/p4-audio-core16-2026-10-09.md): the code the audio task runs every
+            5 ms block (audio_hub's block functions, the USB input, feed, delay-line and stall helpers, hub_fb,
+            usb_fb's slot count and dsp_util's meters) is linked into internal RAM (linker.lf), and the router's
+            per-block functions into the P4's 8 KB SPM (router.c ROUTER_HOT), instead of being fetched from
+            flash through the L2 cache. Both cores share that 128 KB cache for
+            flash and PSRAM; on the 16-channel image the phone encoders on core 1 (Opus code and tables from
+            flash, buffers in PSRAM) evicted the audio path, and the audio load followed the number of streams
+            encoding (18 % idle, 41-44 % with one stream, 51-59 % with two). About 13 KB of internal RAM and 5 KB
+            of SPM (the trim block, 15 KB, moved to PSRAM in the same change). On by
+            default in the headless 16-channel build (AUDIO_HUB_WIDE16 without the touchscreen, which has
+            internal RAM to spare); off: everything runs from flash as before.
+
+    config AUDIO_HUB_DMA_BLOCKS
+        int "S31 buses: I2S DMA cushion in 5 ms blocks (3 = 15 ms as before; 4..6 deeper, Auracast 5 ms later each)"
+        range 3 6
+        default 3
+        help
+            dma-cushion (2026-10-28, the final show soak bench-c6, docs/runbooks/p4-audio-stall.md "DMA cushion"):
+            under the full show load the audio task's blocks come in runs of 5.0-5.8 ms (every part 2-4x its average
+            at once), so the task falls behind its 5 ms pace. The I2S driver keeps this many blocks minus one for the
+            writer: with 3 the task may lag 10 ms before a bus plays a block nobody wrote (silence on the S31 buses =
+            Auracast, and a lost block on the speaker and the phone feeds), after which the USB input holds that much
+            more and the catch-up trim skips it (a second jump). Each block more lets the task lag 5 ms longer and
+            catch up from its spare time (about 40 %) instead.
+            Applies to both buses of every build (the S31 TDM buses, or the stereo buses without s31tdm), always all
+            blocks in one place: the TDM buses' buffers 3840 B a block a bus (in PSRAM, or internal DMA-capable RAM
+            with AUDIO_HUB_S31TDM_DMA_INTERNAL), the stereo buses' 960 B a block a bus in internal DMA-capable RAM.
+            The same depth moves, with it: the pause preload after an S31 restart (HUB_PAUSE_PRELOAD_BLOCKS), the
+            start of the underrun count, the watchdog's late-block and behind-real-time thresholds, and the USB
+            input's catch-up trim at once (blocks - 1 blocks above the target, so a lag the DMA covers is never
+            trimmed). Latency: the Auracast path's latency (the estimate, or the value set from kit.ini, the API or
+            the console, all for 3 blocks) gets 5 ms a block more and the delay line delays it that much less, so
+            Auracast stays at T; the local output and the phones do not change. With T = 500 ms: 3 = Auracast delay
+            374.5 ms (latency 125.5 ms), 4 = 369.5 (130.5), 5 = 364.5 (135.5), 6 = 359.5 (140.5); the local output
+            450.5 (49.5) in every case. 3: the hub exactly as before.
+
+    config AUDIO_HUB_STEREO_PACE
+        bool "Stereo pairs: the USB trim and feedback hold the input less the audio task's lag (pair-cost2)"
+        default y
+        help
+            pair-cost2 (2026-10-31, bench M1 on d4db7595, docs/runbooks/p4-audio-stereo.md section 4.2): while the
+            stereo stream tap sends pairs, the audio task's lag behind its I2S pace (hub_pace.h: from bus 0's end of
+            block and the writes) is taken out of the USB input level that the catch-up trim and the feedback hold.
+            The bench rows with two pairs showed the task lagging 20 ms and more, the trim skipping that lag as if
+            the laptop had sent it ahead (20-30 ms), and the FIFO then running dry when the task caught up: a 20 ms
+            silence on every output, the refill and a feedback swing, 7-8 times in 10 minutes. With this the trim
+            skips only what the FIFO and the DMA together hold above the target (the silence the buses played, or
+            frames really sent ahead). Without stereo pairs nothing changes (the level as it is, no lag measured).
+
+    config AUDIO_HUB_PACE_ALL
+        bool "Every profile: the USB trim and feedback hold the input less the audio task's lag (night-1101)"
+        default y
+        help
+            night-1101 (2026-11-01, a request; bench 11-01: m1r2offL 08:45 and the screen-off film run
+            21:13-21:18, mono profiles under the full 40-phone REPORT load): the catch-up misread of pair-cost2
+            (AUDIO_HUB_STEREO_PACE: the trim took the audio task's lag behind its I2S pace for a USB excess, skipped
+            it, and the FIFO ran dry when the task caught up: 20-60 ms of silence and TDM steps) happens in mono too.
+            With this the lag (hub_pace.h) comes out of the level the trim and the feedback hold for every profile,
+            stereo or not; a boot line says so. n: only while stereo pairs are sent (AUDIO_HUB_STEREO_PACE), as
+            pair-cost2 a1c13265.
+
+    config AUDIO_HUB_STEREO_LEAN
+        bool "Stereo pairs: the router meters and checks one block in 4 while pairs are sent (pair-cost2)"
+        default y
+        help
+            pair-cost2 (2026-10-31): lean mode (router_set_lean(), the stall watchdog's load shedding) on for as long
+            as the stereo stream tap sends pairs, so a show with stereo versions has more spare time a block than the
+            same show in mono (bench M1: router 1189-1200 us a block lean off, 853 lean on; the pairs cost about
+            +150-210 us). The sound is unchanged; the meters, silence and clip lights and the routing check work on
+            one block in 4 (their peak hold decays 4 times slower). Without stereo pairs the watchdog decides alone,
+            as before.
+
+    config AUDIO_HUB_JOB_TIMERS
+        bool "Per-job timers inside the audio task's block, one report every 10 s (variant jobtimers; bench only)"
+        default n
+        help
+            The kit test of 2026-10-12 (docs/runbooks/p4-audio-jobs.md): our step benchmarks
+            on image A still logged 0-15 "audio block took" lines per step, blocks of 4.6-6.9 ms whose input
+            part was 3.3-4.0 ms. hub_jobs.c marks every job of every 5 ms block (the input's decision, its ring
+            read, the trim, the fades, the feedback; the router, the wide path's 32->16 copies; each kind of
+            tap callback and the packing before it; the delay line; the watchdog; the I2S writes; the
+            bookkeeping after them) and the monitor task prints, once every 10 s, per job the slowest run, an
+            upper bound of the 99th percentile (a coarse histogram), the average and the runs over 1, 2 and
+            4 ms; the window's slowest block with its parts; which tasks the 1 ms tick found on core 0 over the
+            window and during that block (ESP-IDF's tick hook registry, esp_freertos_hooks.h, which the port calls
+            from every tick without CONFIG_FREERTOS_USE_TICK_HOOK); and the measurement's own cost
+            (the timer reads of the marks and the accounting, measured and printed). About 5 KB of static
+            RAM, about 25 timer reads a block. Never in a show build: the variant jobtimers sets it on top of
+            image A's variants. Off: no marks, no hook, the block path exactly as before.
+
+    config AUDIO_HUB_TAP_COST
+        bool "Per-job cost of the audio task's block by the cycle counter, one 'cost' line pair every 10 s (bench)"
+        default y if AUDIO_HUB_S31TDM
+        default n
+        help
+            taps-cost (2026-10-26, docs/runbooks/p4-audio-jobs.md "Cost line"): bench-7d's slow-block lines put
+            1.7-2.5 ms of the 5 ms block in "taps", which is the watchdog's taps part plus its delay-line part. This
+            takes the job timers' marks (AUDIO_HUB_JOB_TIMERS) with the CPU's cycle counter instead of esp_timer
+            (one CSR read and an add a mark, about 25 a block, under 1 us a block; no tick hook) and prints every
+            10 s, per job, the average and the slowest run in us, and the same for the taps part, the delay-line
+            part and the whole block (sums per block). About 1.9 KB of static RAM. On by default in the s31tdm
+            bench build, where the tap and delay-line costs are being cut; it can stay on beside the job timers.
+
+    config AUDIO_HUB_PATTERN24
+        bool "24-bit pattern check on the router's outputs, one line every 5 s (variant hubpattern24; bench only)"
+        depends on AUDIO_HUB_WIDE16
+        default n
+        help
+            Our DAC question of 2026-10-15 (docs/runbooks/p4-audio-pattern24.md): do the laptop's 24 bits
+            reach the point where a DAC would take them? The bench proved them at the USB input (2026-10-05,
+            p4-usb's usbcheck); this checks them after the router, on the wide path's 32-bit outputs (the four
+            broadcasts and the twelve phone feeds), before the S31 buses' 16-bit cut, with p4-usb's 24-bit
+            checker (usb_pattern24_feed). The router plays an identity route (output k = USB channel k + 1
+            alone, unity gain) and ignores the control task's maps; the input has no fades. The build refuses
+            the catch-up trim (AUDIO_HUB_USB_CUSHION), the feedback boost (AUDIO_HUB_USB_FB_BOOST_HZ) and
+            usb_audio's concealment fills (HUB_USB_GAP_FILL): the variant hubpattern24, after usb16, turns
+            them off. Every S31 bus, phone stream and the kit speaker carry the pattern (loud noise). About
+            1.5 KB of static RAM and a few hundred microseconds a block (the line prints the slowest check).
+            Never in a show build. Off: nothing of it is built.
+
+    config AUDIO_HUB_TDMTEST
+        bool "TDM bus test firmware, Test 3.1a (variant tdmtest; bench only, never in a show build)"
+        default n
+        help
+            ADR-0021 Test 3.1a, the P4 half (docs/runbooks/tdm-bus-test.md). audio_hub does not start its
+            two S31 buses; tdm_test.c brings up the three TDM buses of ADR-0021 (I2S0 bus A and I2S1 bus B
+            at 4 x 32 bits, 6.144 MHz; I2S2 bus C at 8 x 32 bits, 12.288 MHz; one APLL at 98.304 MHz; 24
+            valid bits left-aligned) with a test pattern checked over loopback jumpers, case by case (T1-T7),
+            chosen on the UART console ("tdm t1" ... "tdm stop"). The audio task still runs (USB input,
+            router, taps, multicast) on a 5 ms timer: the hub load of case T4. Needs monitor_out off and the
+            control links off their pins (fw-p4-hub/sdkconfig.variant.tdmtest sets both; the build stops
+            with an error otherwise).
+
+    config AUDIO_HUB_TDMTEST_BOOT_CASE
+        int "TDM bus test: case started at boot (0 = none, wait for a console command; 1-6 = T1-T6)"
+        depends on AUDIO_HUB_TDMTEST
+        range 0 6
+        default 0
+
+    config AUDIO_HUB_S31TDM
+        bool "S31 buses as TDM: 4 x 32-bit slots with 24-bit samples (variant s31tdm; bench until the bench passes it)"
+        depends on AUDIO_HUB_WIDE16 && !AUDIO_HUB_TDMTEST
+        default n
+        help
+            The decision of 2026-10-24 and layout of 2026-10-22 (Option A: each S31 sends 4 languages,
+            2 BIGs x 2 BIS, so one S31 per bus with 4 slots); docs/runbooks/p4-audio-s31tdm.md. Both S31 buses run
+            as TDM masters in the format Test 3.1b step 2 passed bit-exact with S31 board A: Philips TDM, 4 x 32-bit
+            slots, 24 valid bits left-aligned, BCLK 6.144 MHz, MCLK 1024 fs from one APLL at 98.304 MHz for both
+            buses; bus A = I2S0 on BOARD_BUS0_* (GPIO 20/21/22) -> S31 board A slots 0-3, bus B = I2S1 on
+            BOARD_BUS1_* (GPIO 2/3/4) -> S31 board B slots 0-3; the control links stay on their pins. DMA as the
+            stereo buses (3 x 5 ms, buffers in PSRAM: runbook tdm-bus-test.md sections 8-9). The router renders 4
+            slots a bus from the 16-wide 24-bit path (AUDIO_HUB_WIDE16), the presentation time's delay line keeps
+            24 bits on the Auracast path (about 3 MB more PSRAM while T is on), every tap keeps its layout. Every
+            5 s: per-bus TDM underruns/overflows and per-slot RMS/peak. Off: the stereo 16-bit buses as before.
+
+    config AUDIO_HUB_S31TDM_ONE_BOARD
+        bool "S31 TDM: the dev kit's one S31 on bus A also gets board B's slots 0-1 on its slots 2-3"
+        depends on AUDIO_HUB_S31TDM
+        default n
+        help
+            Bench, while one S31 board is wired (the dev kit, 2026-10-24): the profiles of today place the four
+            broadcasts on board A slots 0-1 and board B slots 0-1 (show_profile allows slots 0 and 1 until the
+            profile part adds 2 and 3), so this adds board B's slots 0 and 1 to bus A's slots 2 and 3: USB 1-4 of
+            the default profile reach the one S31. Bus B keeps its own slots. Automatic (2026-10-25): on only while
+            the profile has a broadcast on board B, off when every broadcast is on board A (kit_one_s31.ini), decided
+            at every profile load or apply. The UART console's "hub fold on|off" overrides it until the next profile
+            apply or route change. Turn it off once two S31 boards are wired.
+
+    config AUDIO_HUB_S31TDM_CONSOLE
+        bool "S31 TDM: commands on the UART console (hub lat, hub tdm, hub fold)"
+        depends on AUDIO_HUB_S31TDM
+        default y
+        help
+            Lines typed on the UART log console (the kit's H1): "hub lat" prints T and both paths' latency and
+            delay; "hub lat auracast <us>" sets the Auracast path's latency (audio_hub_set_path_latency_us, 0 = back
+            to the 125.5 ms estimate) so it can be calibrated from measurements, "hub lat local <us>" the local
+            output's; "hub tdm" prints the TDM lines now; "hub fold on|off" overrides the one-board fold until the next profile apply. Not kept over a
+            restart.
+
+    config AUDIO_HUB_TDM_SLOT_TAG
+        bool "S31 TDM: slot tag 0xA0 | k in the low byte of every slot k (contract integ-tdm-s31.md section 7)"
+        depends on AUDIO_HUB_S31TDM && !AUDIO_HUB_PATTERN24 && !AUDIO_HUB_TDMTEST
+        default y
+        help
+            Bench 2026-10-27: the four Auracast languages rotated by one slot after S31 restarts and during runs
+            with no clock event; the S31's slave receiver has no frame mark. With this on, both S31 buses carry
+            0xA0 | k in bits 7..0 of slot k's 32-bit word (put in after the meters, in hub_tdm_pack_meter); the
+            24-bit sample stays in bits 31..8, bit-exact. An S31 with the aligner (s31-audio) re-frames from the
+            tags and logs "tags ok"; older S31 images take the upper 24 bits and ignore them. The bench-only
+            24-bit pattern images (hubpattern24, tdmtest) keep their own low-byte rules: no tags there. Off: the
+            low byte stays 0 as before.
+
+    config AUDIO_HUB_S31TDM_DMA_INTERNAL
+        int "S31 TDM: buses with their DMA buffers in internal RAM (0 none, 1 bus A, 2 bus B, 3 both; bench)"
+        depends on AUDIO_HUB_S31TDM
+        range 0 3
+        default 0
+        help
+            Bench question of 2026-10-27: is the mid-run one-word slot slip a TX FIFO starved by PSRAM? A bit
+            set puts that bus's three 5 ms DMA buffers (3 x 3840 B = 11,520 B a bus, 23,040 B for both) in
+            internal DMA-capable RAM instead of PSRAM; geometry, latency (15 ms) and pacing unchanged. A bus
+            stays in PSRAM, with a warning, when the DMA-capable heap would keep less than 32 KB free after it
+            or the allocation fails. 1 or 2 runs one bus each way on the same image (a direct comparison); the
+            5 s TDM line says where each bus's buffers are and counts the GDMA's TX FIFO underflows. The show
+            line's lowest DMA-capable heap was about 40 KB on V2 (floor 16 KB): 3 leaves about 17 KB, so never
+            in a show build until measured. 0: PSRAM as before.
+
+    config AUDIO_HUB_LINE_OUT
+        bool "PCM5122 line out on bus B as a slave of bus A's clocks (variant dac5122; bench until tests B/D pass)"
+        depends on AUDIO_HUB_S31TDM && !AUDIO_HUB_TDMTEST
+        default n
+        help
+            Our stereo line out to a venue's sound system (Waveshare PCM5122 Audio Board (A), 2026-10-31;
+            docs/runbooks/p4-audio-dac5122.md). Needs bus B without pins (BOARD_BUS1_* = -1, the enc* variants): I2S1
+            then runs as a TDM slave of bus A's BCLK and WS (pads of BOARD_BUS0_BCLK/WS read through the GPIO matrix)
+            and sends its data on AUDIO_HUB_LINE_OUT_DIN_GPIO; bus A's bit clock also goes out on
+            AUDIO_HUB_LINE_OUT_BCK_GPIO; the DAC's LRCK is bus A's WS wire. Bus B's slots 2 and 3 carry the line out's
+            left and right (the hub stream AUDIO_HUB_LINE_OUT_STREAM), read from the presentation time's line at
+            T - the line's own latency. The PCM5122 is set up over the shared I2C bus at boot (TDM/DSP 32-bit, offset
+            1, PLL from BCK) and checked every 10 s; no answer = "line out: absent" and the show runs on. Bus A, its
+            S31, the phones and every tap are unchanged. Off: bus B as before.
+
+    config AUDIO_HUB_LINE_OUT_STREAM
+        int "Line out: the hub stream it plays (1-16, 0 = off: silence)"
+        depends on AUDIO_HUB_LINE_OUT
+        range 0 16
+        default 1
+        help
+            Stream s = the wide stream tap's channel s - 1: 1-4 the broadcast feed's channels (board - 'A') * 2 +
+            slot, i.e. the first four broadcasts of the kit's profiles; 5-16 the phone-only streams. Its stereo pair
+            when its version is stereo and the stereo stream tap renders it, else the same channel on both sides.
+            hall-pair (2026-11-04): only the source at boot. audio_hub_set_line_out() (the profile's [line_out], the
+            console's "hub dac src") replaces it at run time, e.g. USB 1+2 straight from the input for the hall while
+            Auracast and the phones carry USB 3..6.
+
+    config AUDIO_HUB_LINE_OUT_LEVEL_DB
+        int "Line out: output level in dB below full scale (-60..0)"
+        depends on AUDIO_HUB_LINE_OUT
+        range -60 0
+        default -6
+        help
+            The PCM5122's digital volume: 0 = 2.1 V RMS at 0 dBFS (the HAT's full scale), -6 = about 1.05 V RMS.
+
+    config AUDIO_HUB_LINE_OUT_DIN_GPIO
+        int "Line out: GPIO of the DAC's DIN (bus B's data out)"
+        depends on AUDIO_HUB_LINE_OUT
+        range 0 54
+        default 26
+
+    config AUDIO_HUB_LINE_OUT_BCK_GPIO
+        int "Line out: GPIO of the DAC's BCK (a copy of bus A's BCLK)"
+        depends on AUDIO_HUB_LINE_OUT
+        range 0 54
+        default 27
+
+    config AUDIO_HUB_LINE_OUT_I2C_PORT
+        int "Line out: I2C port of the PCM5122 (the shared bus)"
+        depends on AUDIO_HUB_LINE_OUT
+        range 0 1
+        default 0
+
+    config AUDIO_HUB_LINE_OUT_I2C_SDA_GPIO
+        int "Line out: I2C SDA GPIO (used only if nobody created the bus yet)"
+        depends on AUDIO_HUB_LINE_OUT
+        default 7
+
+    config AUDIO_HUB_LINE_OUT_I2C_SCL_GPIO
+        int "Line out: I2C SCL GPIO (used only if nobody created the bus yet)"
+        depends on AUDIO_HUB_LINE_OUT
+        default 8
+
+endmenu

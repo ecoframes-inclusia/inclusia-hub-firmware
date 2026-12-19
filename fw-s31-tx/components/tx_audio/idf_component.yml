@@ -1,0 +1,7 @@
+## Pinned audio components (study p.31: locked versions; dependencies.lock is committed)
+dependencies:
+  idf: ">=6.0"
+  # LC3 encoder; S31 support from 2.5.0, S31 assembly from 2.6.0
+  espressif/esp_audio_codec: "~2.6.2"
+  # 48 -> 24 kHz, hardware ASRC on the S31
+  espressif/esp_asrc: "~1.1.0"

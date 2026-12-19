@@ -1,0 +1,5 @@
+# Bench only (docs/research/usb_device_uac.md sections 7.4, 7.4.1): the High-Speed card's audio as one
+# packet per 125 us microframe again (data endpoint bInterval 1, feedback per microframe), the setting
+# before 2026-10-02 that lost 17 % of the microframes on the kit. The default is one packet per 1 ms.
+# Usage: tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,usb125us,rev_lt_v3 build
+CONFIG_HUB_USB_HS_PACKET_1MS=n

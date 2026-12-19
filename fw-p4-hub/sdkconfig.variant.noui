@@ -1,0 +1,5 @@
+# No touchscreen on the hub (ADR-0024: the panel board drives the screen; also the headless CPU measurement).
+#   tools\idf.ps1 fw-p4-hub -Variant rev_lt_v3,noui build   (the kit, P4 < v3.0)
+# No LVGL task, no MIPI-DSI frame buffer in PSRAM, no touch polling on the shared I2C bus.
+# The I2C bus itself stays (S31 enable expander, PA DAC, the silenced ES8311).
+CONFIG_HUB_UI=n

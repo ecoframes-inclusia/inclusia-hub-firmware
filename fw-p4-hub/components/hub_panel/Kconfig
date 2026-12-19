@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+menu "Hub panel link (ADR-0041)"
+    config HUB_PANEL_ENABLE
+        bool "The touchscreen's own P4 on its own UART (the hub's task)"
+        default n
+        help
+            One low-priority task on core 1 that answers the panel's control API requests and pushes the meters. Costs
+            nothing when no panel is wired, but the show line gains it only after the film test (ADR-0041 point 7).
+            Needs PSRAM: the task's stack and buffers live there.
+
+    config HUB_PANEL_BAUD
+        int "Baud, as on the panel (no negotiation)"
+        depends on HUB_PANEL_ENABLE
+        default 921600
+        help
+            921600 is the floor. Bench test T2 chooses: one step below the fastest speed that passes.
+
+    config HUB_PANEL_WIRETEST
+        bool "Bench only: the wire test (T2) on this hub instead of the task"
+        default n
+        depends on !HUB_PANEL_ENABLE
+        help
+            The hub's side of panel_wire, for the final baud with the encoder link and the audio running. The other
+            board runs fw-p4-panelwire's t2panel image.
+
+    config HUB_PANEL_WIRETEST_GAP_MS
+        int "Pause between the test's data frames, ms (0 = back to back)"
+        depends on HUB_PANEL_WIRETEST
+        default 0
+endmenu

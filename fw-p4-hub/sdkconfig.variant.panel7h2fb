@@ -1,0 +1,10 @@
+# On top of panel7h,panel7h888 (after them): two frame buffers, so a page appears in one go (bench 2026-11-01 19:00:
+# with one buffer we saw a page switch painted "like a page being transmitted"). LVGL draws into the buffer
+# the panel does not scan; our flush writes back only the changed rows and flips at the next frame (not esp_lvgl_port's
+# avoid_tearing, which wrote back the whole 2.7 MB every frame). Costs a second 2700 KB frame buffer in PSRAM and one
+# more copy of each changed area (LVGL keeps both buffers equal). Replaces the single-buffer direct mode and vsync.
+#   tools\idf.ps1 fw-p4-hub -Variant panel7h,panel7h888,panel7h2fb build
+CONFIG_HUB_UI_7H_DOUBLE_FB=y
+# Explicit =n (tools\idf.ps1 checks CONFIG_ lines only; panel7h888 sets both =y):
+CONFIG_HUB_UI_7H_DIRECT=n
+CONFIG_HUB_UI_7H_VSYNC=n

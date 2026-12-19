@@ -1,0 +1,10 @@
+# Bench experiment (docs/research/usb_device_uac.md sections 7.4, 7.4.3): the High-Speed card's feedback
+# endpoint read every 1 ms (bInterval 4, as XMOS devices do) instead of every microframe. The value
+# stays 16.16 samples per microframe; Full Speed (H2) is unchanged.
+# FAILED in bench round 4 (2026-10-03, image D, 3 min under L1 with concealment): +828 underruns,
+# 10,356 of 15,094 empty slots unfilled, fb pinned at 48,240 Hz, THD+N -14.7 dB. Concealment is timed by
+# the feedback packets (every microframe), so this file turns it off and usb_audio.c refuses the pair;
+# with usbauto it builds the feedback every 1 ms without the fill (the 16 ms cushion stays).
+# Usage: tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,usbauto,usbfb4,rev_lt_v3 build
+CONFIG_HUB_USB_HS_FB_INTERVAL=4
+CONFIG_HUB_USB_GAP_FILL=n

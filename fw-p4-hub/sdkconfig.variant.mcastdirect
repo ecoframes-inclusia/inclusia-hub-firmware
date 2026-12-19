@@ -1,0 +1,7 @@
+# Bench build with direct copies to each phone ON (ADR-0014; docs/multicast.md "Direct copies to each phone").
+# Together with mcast (and rev_lt_v3 on a P4 below chip revision v3.0, like the kit's v1.3):
+#   tools\idf.ps1 fw-p4-hub -Variant mcast,mcastdirect,rev_lt_v3 build
+# Every SDP then carries a=x-direct:5000 and the hub answers phones on UDP port 5000 (sap_listen --direct,
+# the listener app). Not a show build: in shows direct copies stay off until the bench and phone tests pass
+# (ADR-0014 point 7); the kit setting turns them on later (net_mcast_set_direct).
+CONFIG_HUB_MCAST_DIRECT=y
