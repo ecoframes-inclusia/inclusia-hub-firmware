@@ -10,6 +10,8 @@ By [EcoFrames non-profit organisation](https://ecoframes.gr), Greece. The boards
 [inclusia-hub-hardware](https://github.com/ecoframes-inclusia/inclusia-hub-hardware), and on our
 [EasyEDA Spark 2026 project page](https://oshwlab.com/info765/project_vvfmarmk).
 
+**Website:** [inclusia.ecoframes.gr](https://inclusia.ecoframes.gr/): the whole project, the boards and this firmware, in your browser.
+
 > ## WARNING: project under development, release candidate v1.0.0-rc.1
 > - This firmware runs today on ESP32 development boards: our prototype. The Inclusia Hub boards it is meant for are
 >   **release candidates (v1.0.0-rc.1), not yet delivered**, and their support in this firmware is under development.
