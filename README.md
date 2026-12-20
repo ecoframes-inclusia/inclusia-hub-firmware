@@ -2,6 +2,8 @@
 
 # Inclusia Hub: open firmware
 
+[![Checks](https://github.com/ecoframes-inclusia/inclusia-hub-firmware/actions/workflows/checks.yml/badge.svg)](https://github.com/ecoframes-inclusia/inclusia-hub-firmware/actions/workflows/checks.yml)
+
 **The open-source firmware of the Inclusia Hub, a modular audio-routing and wireless broadcast hub that makes a single cinema screening accessible at the same time to blind, Deaf, neurodivergent, multilingual and older audiences. The film plays once; every person hears the version they need on their own smartphone, Auracast™-ready earbuds or hearing aids, at their own volume and in sync with the picture.**
 
 By [EcoFrames non-profit organisation](https://ecoframes.gr), Greece. The boards and the case are in our hardware repository,

@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 EcoFrames non-profit organisation and contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Automatic checks on every push: the PC (host) unit tests with the address and undefined-behaviour
+# checks, and the licences (REUSE).
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    name: Host unit tests (GCC, ASan + UBSan)
+    runs-on: ubuntu-latest
+    # Ubuntu 26.04 (GCC 15), the same system the tests were run on before release; the tests build with -Werror
+    container:
+      image: ubuntu:26.04
+      options: --cap-add SYS_PTRACE  # the leak checker of ASan needs it inside a container
+    steps:
+      - name: Install the compiler, CMake and Ninja
+        run: apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gcc libc6-dev cmake ninja-build python3 git ca-certificates
+      - uses: actions/checkout@v4
+      - name: Run the host tests
+        run: python3 tools/test_host.py
+
+  licences:
+    name: Licences (REUSE)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install reuse==6.3.0
+      - run: reuse lint
