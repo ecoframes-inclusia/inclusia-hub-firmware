@@ -14,7 +14,8 @@ By [EcoFrames non-profit organisation](https://ecoframes.gr), Greece. The boards
 
 > ## WARNING: project under development, release candidate v1.0.0-rc.1
 > - This firmware runs today on ESP32 development boards: our prototype. The Inclusia Hub boards it is meant for are
->   **release candidates (v1.0.0-rc.1), not yet delivered**, and their support in this firmware is under development.
+>   **release candidates (v1.0.0-rc.1; the HALL Board v1.0.0-rc.2), not yet delivered**, and their support in this
+>   firmware is under development. A setting for the version of the HALL Board is planned.
 >   Interfaces, settings and documents can still change.
 > - **Not certified:** we make no claim of Bluetooth® qualification or Auracast™ certification, and there is no radio,
 >   EMC or safety approval. If you put this firmware in a product, that work is yours.
