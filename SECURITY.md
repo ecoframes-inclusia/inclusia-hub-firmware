@@ -19,5 +19,5 @@ The firmware is under development and was made for a closed network at a venue.
 - The firmware does not use secure boot or flash encryption.
 
 ## Safety
-The boards are release candidates, not yet delivered, not certified. Do not use this firmware where a fault can hurt
+The boards are release candidates, not certified. Do not use this firmware where a fault can hurt
 someone: it is not an alarm or an evacuation system.
