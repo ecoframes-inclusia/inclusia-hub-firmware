@@ -1,4 +1,4 @@
-<p align="center"><img src="images/inclusia-hub-cover.jpg" alt="Inclusia Hub, cinema accessibility, one screening for everyone. A black box with an 8-inch screen showing live sound levels for 16 channels and four upright antennas. Six icons on the right: smartphone, headphones, hearing, subtitles, audio description and braille." width="100%"></p>
+<p align="center"><img src="images/inclusia-hub-cover.jpg" alt="Inclusia Hub, cinema accessibility, one screening for everyone. A black box with a touch screen showing live sound levels for 16 channels and four upright antennas. Six icons on the right: smartphone, headphones, hearing, subtitles, audio description and braille." width="100%"></p>
 
 # Inclusia Hub: open firmware
 
@@ -123,7 +123,7 @@ The rest of this repository:
 
 ### The Software Around It
 
-![Software: the Show Player Windows software on a laptop (Inclusia on air with live USB levels, holding slide and sound check), the hub's 8-inch screen with live levels for 16 channels, and the EcoFrames Listen Android app on three smartphones (start, choosing the film sound, captions)](images/software.jpg)
+![Software: the Show Player Windows software on a laptop (Inclusia on air with live USB levels, holding slide and sound check), the hub's screen with live levels for 16 channels, and the EcoFrames Listen Android app on three smartphones (start, choosing the film sound, captions)](images/software.jpg)
 
 - **Show Player Windows software (laptop):** plays the film, sends its 16 sound versions over USB and shows the picture in step with the
   sound. A separate project: [ecoframes-show-player](https://github.com/ecoframes-inclusia/ecoframes-show-player) (MIT, alpha 0.57.8).
@@ -132,6 +132,26 @@ The rest of this repository:
   web page is a placeholder in this repository; every function is reachable through the control API.
 - **EcoFrames Listen Android app:** the listener app; joins the venue's Wi-Fi, works with screen readers and braille
   displays, and lets each person fine-tune the sound timing. A separate project: [ecoframes-listen](https://github.com/ecoframes-inclusia/ecoframes-listen) (MIT, alpha 1.0.0).
+
+### The Hub's Screen
+
+![The hub's screen, Overview page, drawn by the firmware's PC preview with example content: the status line All good: 4 languages playing, 1 phone listening; boxes for the broadcasts, 4 of 4 on air, the smartphones, the sound output and the film playing, A Boat Called Tuesday; level meters for the 16 USB channels, five of them in use for four versions: the English original in stereo, the Greek audio description and the Spanish and French dubs; the tabs Overview, Auracast, Phones, Film, System and Setup; and the Start broadcasts and Stop broadcasts buttons.](images/hub-screen-overview.png)
+
+![Four more pages of the hub's screen, each with a title and a short caption, drawn by the firmware's PC preview with example content. 1. The Auracast page: Board A and Board B, both ready, each sending two broadcasts with a level meter and its USB source. 2. Phones: one smartphone listening, Wi-Fi airtime 46 % and the encoder card running, above a table of the four streams sent to smartphones. 3. Setup: the channel router, which USB channel feeds each of the four broadcasts. 4. In Greek: the Overview page in Greek.](images/hub-screen-pages.png)
+
+*The hub's screen, drawn on a PC by the firmware's preview (`tools/ui_sim`) from the same screen code, at 1280 × 720,
+with example content: an invented film in four versions and four languages, and example numbers. The pictures are not
+photographs of a hub.*
+
+On the development prototype the screen runs on its own ESP32-P4 board (`fw-p4-panel`), which gets live data from the
+hub over a UART link; the hub board itself runs without a screen during a show. The screens are drawn at 1280 × 720.
+
+| Panel | In this firmware |
+|---|---|
+| Waveshare 7inch DSI LCD (H), 1280 × 720 | runs on the development prototype, on the separate ESP32-P4 board: pages, touch and live data from the hub (November 2026) |
+| Waveshare 7-DSI-TOUCH-A, 720 × 1280 | a setting in the code (`panel7a`); it has not shown the pages on a panel |
+| Waveshare 10.1-DSI-TOUCH-A, 800 × 1280 | a setting in the code (`panel10`); it has not run on a panel |
+| Waveshare 8-DSI-TOUCH-A, the screen of the case in [inclusia-hub-hardware](https://github.com/ecoframes-inclusia/inclusia-hub-hardware) | no setting |
 
 ## Synchronisation and Latency
 

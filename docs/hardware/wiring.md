@@ -52,14 +52,16 @@ one low while an S31 reset, the S31 could fail to boot. GPIO38/39/40/43/44 have 
 - **Cable:** ribbon of at most 20 cm, with ground wires between signal wires (study p.19). Optionally
   add 33–100 Ω series resistors at the driving end of BCLK/WS/DATA.
 
-## Display (kit B 7″ / kit C 10.1″)
+## Display (7″ panel on the kit)
 - **Video, touch, backlight:** the flat DSI ribbon from the kit, from the display to the P4's **MIPI-DSI
   connector J3**. It carries 2 video lanes, 3.3 V, and the I2C bus (GPIO7/8) for the GT9271 touch controller
   and the backlight (I2C 0x45). There are no other signal wires: touch has no INT/RST line.
 - **Display power:** the kit's 2-pin cable, 5 V and GND (P4 header pin 1 or 3 = 5 V, pin 5 = GND).
   ⚠ **Not confirmed from the schematic:** check the polarity against the Waveshare wiki and the panel
   silkscreen before powering.
-- **Firmware:** the 7″ panel is the default build; for the 10.1″ panel use `tools\idf.ps1 fw-p4-hub -Variant panel10 build`.
+- **Firmware:** the default setting is for the 7″ 7-DSI-TOUCH-A (`panel7a`). The 7inch DSI LCD (H) uses `panel7h` with
+  `panel7h888`, the setting that showed the pages on the development prototype. The 10.1″ panel (`-Variant panel10`) is a
+  setting in the code that has not run on a panel. The [README](../../README.md#the-hubs-screen) lists every panel.
 
 ## Power
 - P4: its own USB-C supply on **H1 "Type-C UART"** (the display raises consumption, study p.24).
