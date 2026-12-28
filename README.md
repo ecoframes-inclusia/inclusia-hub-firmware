@@ -58,7 +58,7 @@ and listens at their own volume, in sync with the picture:
 
 This repository holds the firmware of that system. The Show Player Windows software (on the laptop that plays the film)
 is a separate project: [ecoframes-show-player](https://github.com/ecoframes-inclusia/ecoframes-show-player) (MIT, alpha 0.57.8). The EcoFrames Listen Android app (on the
-audience's smartphones) is a separate project too.
+audience's smartphones) is a separate project too: [ecoframes-listen](https://github.com/ecoframes-inclusia/ecoframes-listen) (MIT, alpha 1.0.0).
 
 ![Audience members with headphones: headphones handed out before the film; two people with headphones on before the film starts; applause in the hall](images/people-strip.jpg)
 
@@ -131,7 +131,7 @@ The rest of this repository:
   stream, and control over HTTP with JSON or the USB serial cable ([control-api.md](docs/control-api.md)). The hub's own
   web page is a placeholder in this repository; every function is reachable through the control API.
 - **EcoFrames Listen Android app:** the listener app; joins the venue's Wi-Fi, works with screen readers and braille
-  displays, and lets each person fine-tune the sound timing. A separate project.
+  displays, and lets each person fine-tune the sound timing. A separate project: [ecoframes-listen](https://github.com/ecoframes-inclusia/ecoframes-listen) (MIT, alpha 1.0.0).
 
 ## Synchronisation and Latency
 
