@@ -8,7 +8,7 @@
 
 By [EcoFrames non-profit organisation](https://ecoframes.gr), Greece. The boards and the case are in our hardware repository,
 [inclusia-hub-hardware](https://github.com/ecoframes-inclusia/inclusia-hub-hardware), and on our
-[EasyEDA Spark 2026 project page](https://oshwlab.com/info765/project_vvfmarmk).
+[EasyEDA Spark 2027 project page](https://oshwlab.com/info765/project_vvfmarmk).
 
 **Website:** [inclusia.ecoframes.gr](https://inclusia.ecoframes.gr/): the whole project, the boards and this firmware, in your browser.
 
