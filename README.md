@@ -123,7 +123,10 @@ The rest of this repository:
 
 ### The Software Around It
 
-![Software: the Show Player Windows software on a laptop (Inclusia on air with live USB levels, holding slide and sound check), the hub's screen with live levels for 16 channels, and the EcoFrames Listen Android app on three smartphones (start, choosing the film sound, captions)](images/software.jpg)
+![Software, drawn by the apps' own test programs and the firmware's PC preview with invented films, not photographs: the Show Player Windows software on a laptop (the Show layout with a film playing, the playlist and live levels of the film's versions), the hub's screen (the Overview page with live levels for all 16 USB channels), and the EcoFrames Listen Android app on three smartphones (start, the Greek audio description playing, subtitles)](images/software.jpg)
+
+*Drawn by the programs' own test tools with invented films, not photographs. The three screens are separate examples
+with example numbers.*
 
 - **Show Player Windows software (laptop):** plays the film, sends its 16 sound versions over USB and shows the picture in step with the
   sound. A separate project: [ecoframes-show-player](https://github.com/ecoframes-inclusia/ecoframes-show-player) (MIT, alpha 0.57.8).
@@ -135,12 +138,14 @@ The rest of this repository:
 
 ### The Hub's Screen
 
-![The hub's screen, Overview page, drawn by the firmware's PC preview with example content: the status line All good: 4 languages playing, 1 phone listening; boxes for the broadcasts, 4 of 4 on air, the smartphones, the sound output and the film playing, A Boat Called Tuesday; level meters for the 16 USB channels, five of them in use for four versions: the English original in stereo, the Greek audio description and the Spanish and French dubs; the tabs Overview, Auracast, Phones, Film, System and Setup; and the Start broadcasts and Stop broadcasts buttons.](images/hub-screen-overview.png)
+![The hub's screen, Overview page, drawn by the firmware's PC preview with example content: the status line All good: 16 languages playing, 46 phones listening; boxes for the broadcasts, 4 of 4 on air, the smartphones, the sound output and the film playing, A Boat Called Tuesday; level meters for all 16 USB channels, one version on each: the English original and fifteen dubbed versions, in Greek, Spanish, French, German, Italian, Portuguese, Dutch, Bulgarian, Romanian, Turkish, Ukrainian, Arabic, Polish, Albanian and Swedish, the first four also on the Auracast broadcasts; the tabs Overview, Auracast, Phones, Film, System and Setup; and the Start broadcasts and Stop broadcasts buttons.](images/hub-screen-overview.png)
 
-![Four more pages of the hub's screen, each with a title and a short caption, drawn by the firmware's PC preview with example content. 1. The Auracast page: Board A and Board B, both ready, each sending two broadcasts with a level meter and its USB source. 2. Phones: one smartphone listening, Wi-Fi airtime 46 % and the encoder card running, above a table of the four streams sent to smartphones. 3. Setup: the channel router, which USB channel feeds each of the four broadcasts. 4. In Greek: the Overview page in Greek.](images/hub-screen-pages.png)
+![Four more pages of the hub's screen, each with a title and a short caption, drawn by the firmware's PC preview with example content. 1. The Auracast page: Board A and Board B, both ready, each sending two broadcasts with a level meter and its USB source. 2. Phones: one smartphone listening, Wi-Fi airtime 46 % and the encoder card running, above a table of the four streams sent to smartphones. 3. Setup: the channel router, which USB channel feeds each of the four broadcasts. 4. In Greek: the same Overview page in Greek.](images/hub-screen-pages.png)
 
 *The hub's screen, drawn on a PC by the firmware's preview (`tools/ui_sim`) from the same screen code, at 1280 × 720,
-with example content: an invented film in four versions and four languages, and example numbers. The pictures are not
+with example content and example numbers. The Overview page shows an invented film in 16 versions and 16 languages, one
+on each USB channel; in this example four of them go to the Auracast broadcasts and to smartphones, and twelve to
+smartphones only. The Auracast, Phones and Setup pages show an invented film in four versions. The pictures are not
 photographs of a hub.*
 
 On the development prototype the screen runs on its own ESP32-P4 board (`fw-p4-panel`), which gets live data from the
